@@ -1,0 +1,129 @@
+import 'package:flutter/material.dart';
+import 'product_model.dart';
+
+enum OrderStatus { received, reviewing, preparing, ready, completed, cancelled }
+
+String orderStatusLabel(OrderStatus status) {
+  switch (status) {
+    case OrderStatus.received:
+      return 'تم الاستلام';
+    case OrderStatus.reviewing:
+      return 'قيد المراجعة';
+    case OrderStatus.preparing:
+      return 'جاري التجهيز';
+    case OrderStatus.ready:
+      return 'جاهز للاستلام';
+    case OrderStatus.completed:
+      return 'مكتمل';
+    case OrderStatus.cancelled:
+      return 'ملغي';
+  }
+}
+
+Color orderStatusColor(OrderStatus status) {
+  switch (status) {
+    case OrderStatus.received:
+      return const Color(0xFF2E9E63);
+    case OrderStatus.reviewing:
+      return const Color(0xFFE8833A);
+    case OrderStatus.preparing:
+      return const Color(0xFFC2185B);
+    case OrderStatus.ready:
+      return const Color(0xFF1E6E42);
+    case OrderStatus.completed:
+      return const Color(0xFF6B7280);
+    case OrderStatus.cancelled:
+      return const Color(0xFFD32F2F);
+  }
+}
+
+class OrderItem {
+  final Product product;
+  final int quantity;
+
+  const OrderItem({required this.product, required this.quantity});
+
+  Map<String, dynamic> toJson() => {
+        'product': product.toJson(),
+        'quantity': quantity,
+      };
+
+  factory OrderItem.fromJson(Map<String, dynamic> json) {
+    return OrderItem(
+      product: Product.fromJson(json['product'] as Map<String, dynamic>),
+      quantity: json['quantity'] as int,
+    );
+  }
+}
+
+class OrderModel {
+  final String id;
+  final List<OrderItem> items;
+  final double total;
+  final DateTime createdAt;
+  OrderStatus status;
+
+  OrderModel({
+    required this.id,
+    required this.items,
+    required this.total,
+    required this.createdAt,
+    this.status = OrderStatus.received,
+  });
+
+  int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
+
+  bool get cancellable =>
+      status == OrderStatus.received ||
+      status == OrderStatus.reviewing ||
+      status == OrderStatus.preparing;
+
+  bool get advanceable =>
+      status != OrderStatus.cancelled && status != OrderStatus.completed;
+
+  void advanceStatus() {
+    if (!advanceable) return;
+    switch (status) {
+      case OrderStatus.received:
+        status = OrderStatus.reviewing;
+        break;
+      case OrderStatus.reviewing:
+        status = OrderStatus.preparing;
+        break;
+      case OrderStatus.preparing:
+        status = OrderStatus.ready;
+        break;
+      case OrderStatus.ready:
+        status = OrderStatus.completed;
+        break;
+      case OrderStatus.completed:
+      case OrderStatus.cancelled:
+        break;
+    }
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'items': [for (final item in items) item.toJson()],
+        'total': total,
+        'createdAt': createdAt.millisecondsSinceEpoch,
+        'status': status.name,
+      };
+
+  factory OrderModel.fromJson(Map<String, dynamic> json) {
+    return OrderModel(
+      id: json['id'] as String,
+      items: [
+        for (final e in json['items'] as List)
+          OrderItem.fromJson(e as Map<String, dynamic>),
+      ],
+      total: (json['total'] as num).toDouble(),
+      createdAt:
+          DateTime.fromMillisecondsSinceEpoch(json['createdAt'] as int),
+      status: OrderStatus.values.firstWhere(
+        (s) => s.name == json['status'],
+        orElse: () => OrderStatus.received,
+      ),
+    );
+  }
+}
