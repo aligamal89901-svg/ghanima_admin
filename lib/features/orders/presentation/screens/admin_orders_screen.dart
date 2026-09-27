@@ -50,15 +50,15 @@ class AdminOrdersScreen extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
+      isScrollControlled: true,
       builder: (sheetContext) => Container(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
         decoration: const BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: ListView(
+          shrinkWrap: true,
           children: [
             Center(
               child: Container(
@@ -81,6 +81,41 @@ class AdminOrdersScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
+            if (order.customerName != null ||
+                order.customerPhone != null ||
+                order.pickupLabel != null) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.25),
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    if (order.customerName != null)
+                      _infoRow('العميل', order.customerName!),
+                    if (order.customerName != null &&
+                        order.customerPhone != null)
+                      const Divider(height: 16),
+                    if (order.customerPhone != null)
+                      _infoRow('الجوال', order.customerPhone!, ltr: true),
+                    if (order.customerPhone != null &&
+                        order.pickupLabel != null)
+                      const Divider(height: 16),
+                    if (order.pickupLabel != null)
+                      _infoRow('فترة الاستلام', order.pickupLabel!),
+                    if (order.note != null && order.note!.isNotEmpty) ...[
+                      const Divider(height: 16),
+                      _infoRow('ملاحظة', order.note!),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             for (final item in order.items)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
@@ -135,6 +170,38 @@ class AdminOrdersScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _infoRow(String label, String value, {bool ltr = false}) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontFamily: AppTextStyles.fontFamily,
+            fontSize: 12,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        Flexible(
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(start: 12),
+            child: Text(
+              value,
+              textDirection: ltr ? TextDirection.ltr : TextDirection.rtl,
+              textAlign: TextAlign.end,
+              style: const TextStyle(
+                fontFamily: AppTextStyles.fontFamily,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -236,16 +303,20 @@ class AdminOrdersScreen extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(
-                  order.id,
-                  style: const TextStyle(
-                    fontFamily: AppTextStyles.fontFamily,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                Expanded(
+                  child: Text(
+                    order.customerName ?? order.id,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: AppTextStyles.fontFamily,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
