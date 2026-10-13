@@ -9,6 +9,7 @@ import '../../../../core/controllers/settings_controller.dart';
 import '../../../../core/data/admin_defaults.dart';
 import '../../../../core/models/category_model.dart';
 import '../../../../core/models/product_model.dart';
+import '../../../../core/services/supabase_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../settings/presentation/screens/admin_settings_screen.dart';
 
@@ -209,15 +210,14 @@ class AdminProductsScreen extends StatelessWidget {
   }
 
   Widget _productThumb(Product product, Category? category) {
-    if (product.imageUrl != null && product.imageUrl!.isNotEmpty) {
+    final url = product.imageUrl;
+    if (url != null && url.isNotEmpty) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(12),
-        child: Image.memory(
-          base64Decode(product.imageUrl!),
-          width: 56,
-          height: 56,
-          fit: BoxFit.cover,
-        ),
+        child: url.startsWith('http')
+            ? Image.network(url, width: 56, height: 56, fit: BoxFit.cover)
+            : Image.memory(base64Decode(url),
+                width: 56, height: 56, fit: BoxFit.cover),
       );
     }
     return Container(
@@ -250,7 +250,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   final TextEditingController _descriptionController = TextEditingController();
 
   String? _categoryId;
-  String? _imageBase64;
+  String? _imageUrl;
+  bool _uploading = false;
   String? _errorText;
 
   @override
@@ -263,7 +264,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       _unitController.text = product.unit;
       _descriptionController.text = product.description;
       _categoryId = product.categoryId;
-      _imageBase64 = product.imageUrl;
+      _imageUrl = product.imageUrl;
     } else {
       _categoryId = AdminDefaults.categories.first.id;
     }
@@ -287,10 +288,27 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     );
     if (file == null) return;
     final bytes = await file.readAsBytes();
-    setState(() => _imageBase64 = base64Encode(bytes));
+    setState(() {
+      _uploading = true;
+      _errorText = null;
+    });
+    try {
+      final url = await SupabaseService.uploadImage(
+        bytes,
+        'product_${DateTime.now().millisecondsSinceEpoch}',
+      );
+      if (mounted) setState(() => _imageUrl = url);
+    } catch (e) {
+      debugPrint('Upload image error: $e');
+      if (mounted) {
+        setState(() => _errorText = 'فشل رفع الصورة، تحقق من الاتصال والـ Bucket.');
+      }
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
   }
 
-  void _save() {
+  Future<void> _save() async {
     final name = _nameController.text.trim();
     final price = double.tryParse(_priceController.text.trim());
     final unit = _unitController.text.trim();
@@ -300,6 +318,25 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       return;
     }
 
+    String? imageUrl = _imageUrl;
+    if (imageUrl != null &&
+        imageUrl.isNotEmpty &&
+        !imageUrl.startsWith('http')) {
+      setState(() => _uploading = true);
+      try {
+        imageUrl = await SupabaseService.uploadImage(
+          base64Decode(imageUrl),
+          'product_${DateTime.now().millisecondsSinceEpoch}',
+        );
+      } catch (e) {
+        debugPrint('Migrate image error: $e');
+      } finally {
+        if (mounted) setState(() => _uploading = false);
+      }
+    }
+
+    if (!mounted) return;
+
     final product = Product(
       id: widget.product?.id ?? widget.products.nextId(),
       name: name,
@@ -307,7 +344,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       unit: unit,
       categoryId: _categoryId ?? AdminDefaults.categories.first.id,
       description: _descriptionController.text.trim(),
-      imageUrl: _imageBase64,
+      imageUrl: imageUrl,
     );
 
     if (widget.product == null) {
@@ -315,7 +352,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     } else {
       widget.products.update(product);
     }
-    Navigator.of(context).pop();
+    if (mounted) Navigator.of(context).pop();
   }
 
   @override
@@ -339,7 +376,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           GestureDetector(
-            onTap: _pickImage,
+            onTap: _uploading ? null : _pickImage,
             child: Container(
               height: 180,
               width: double.infinity,
@@ -348,30 +385,32 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: AppColors.divider),
               ),
-              child: _imageBase64 != null
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: Image.memory(
-                        base64Decode(_imageBase64!),
-                        fit: BoxFit.cover,
-                      ),
-                    )
-                  : const Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.add_photo_alternate_outlined,
-                            size: 36, color: AppColors.textSecondary),
-                        SizedBox(height: 8),
-                        Text(
-                          'إضافة صورة المنتج',
-                          style: TextStyle(
-                            fontFamily: AppTextStyles.fontFamily,
-                            fontSize: 13,
-                            color: AppColors.textSecondary,
-                          ),
+              child: _uploading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _imageUrl != null && _imageUrl!.isNotEmpty
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: _imageUrl!.startsWith('http')
+                              ? Image.network(_imageUrl!, fit: BoxFit.cover)
+                              : Image.memory(base64Decode(_imageUrl!),
+                                  fit: BoxFit.cover),
+                        )
+                      : const Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.add_photo_alternate_outlined,
+                                size: 36, color: AppColors.textSecondary),
+                            SizedBox(height: 8),
+                            Text(
+                              'إضافة صورة المنتج',
+                              style: TextStyle(
+                                fontFamily: AppTextStyles.fontFamily,
+                                fontSize: 13,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
             ),
           ),
           const SizedBox(height: 16),
@@ -426,7 +465,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           ],
           const SizedBox(height: 20),
           GestureDetector(
-            onTap: _save,
+            onTap: _uploading ? null : _save,
             child: Container(
               height: 52,
               decoration: BoxDecoration(

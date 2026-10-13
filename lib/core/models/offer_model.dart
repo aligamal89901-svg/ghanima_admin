@@ -11,7 +11,7 @@ class OfferModel {
   final int colorEnd;
   final DateTime endAt;
 
-  const OfferModel({
+  OfferModel({
     required this.id,
     required this.title,
     required this.subtitle,
@@ -24,6 +24,7 @@ class OfferModel {
   });
 
   Color get startColor => Color(colorStart);
+
   Color get endColor => Color(colorEnd);
 
   Map<String, dynamic> toJson() => {
@@ -31,24 +32,24 @@ class OfferModel {
         'title': title,
         'subtitle': subtitle,
         'badge': badge,
-        'discountPercent': discountPercent,
-        'categoryId': categoryId,
-        'colorStart': colorStart,
-        'colorEnd': colorEnd,
-        'endAt': endAt.millisecondsSinceEpoch,
+        'discount_percent': discountPercent,
+        'category_id': categoryId,
+        'color_start': colorStart,
+        'color_end': colorEnd,
+        'end_at': endAt.toIso8601String(),
       };
 
   factory OfferModel.fromJson(Map<String, dynamic> json) {
     return OfferModel(
       id: json['id'] as String,
       title: json['title'] as String,
-      subtitle: json['subtitle'] as String,
-      badge: json['badge'] as String,
-      discountPercent: json['discountPercent'] as int,
-      categoryId: json['categoryId'] as String,
-      colorStart: json['colorStart'] as int,
-      colorEnd: json['colorEnd'] as int,
-      endAt: DateTime.fromMillisecondsSinceEpoch(json['endAt'] as int),
+      subtitle: (json['subtitle'] as String?) ?? '',
+      badge: (json['badge'] as String?) ?? '',
+      discountPercent: (json['discount_percent'] as num).toInt(),
+      categoryId: json['category_id'] as String,
+      colorStart: (json['color_start'] as num).toInt(),
+      colorEnd: (json['color_end'] as num).toInt(),
+      endAt: DateTime.parse(json['end_at'] as String),
     );
   }
 }

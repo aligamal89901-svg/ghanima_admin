@@ -41,20 +41,20 @@ class Product {
         'name': name,
         'price': price,
         'unit': unit,
-        'categoryId': categoryId,
+        'category_id': categoryId,
         'description': description,
-        'imageUrl': imageUrl,
+        'image_url': imageUrl,
       };
 
   factory Product.fromJson(Map<String, dynamic> json) {
     return Product(
       id: json['id'] as String,
       name: json['name'] as String,
-      price: (json['price'] as num).toDouble(),
+      price: double.parse(json['price'].toString()),
       unit: json['unit'] as String,
-      categoryId: json['categoryId'] as String,
+      categoryId: json['category_id'] as String,
       description: (json['description'] as String?) ?? '',
-      imageUrl: json['imageUrl'] as String?,
+      imageUrl: json['image_url'] as String?,
     );
   }
 }

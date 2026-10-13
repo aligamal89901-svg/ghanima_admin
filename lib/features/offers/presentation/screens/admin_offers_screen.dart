@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/controllers/offers_controller.dart';
 import '../../../../core/controllers/orders_controller.dart';
 import '../../../../core/controllers/products_controller.dart';
@@ -453,7 +454,11 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
                 child: _field(
                   _discountController,
                   'نسبة الخصم ٪',
-                  keyboard: TextInputType.number,
+                  keyboard: TextInputType.text,
+                  formatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(2),
+                  ],
                 ),
               ),
             ],
@@ -657,11 +662,13 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
     String hint, {
     TextInputType? keyboard,
     int lines = 1,
+    List<TextInputFormatter>? formatters,
   }) {
     return TextField(
       controller: controller,
       keyboardType: keyboard,
       maxLines: lines,
+      inputFormatters: formatters ?? const [],
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: const TextStyle(

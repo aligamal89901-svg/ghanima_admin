@@ -71,4 +71,26 @@ class StoreSettings {
       ],
     );
   }
+
+  Map<String, dynamic> toRow(String id) => {
+        'id': id,
+        'address': address,
+        'map_url': mapUrl,
+        'shop_phone': shopPhone,
+        'polite_note': politeNote,
+        'shifts': [for (final shift in shifts) shift.toJson()],
+      };
+
+  factory StoreSettings.fromRow(Map<String, dynamic> row) {
+    return StoreSettings(
+      address: row['address'] as String,
+      mapUrl: (row['map_url'] as String?) ?? '',
+      shopPhone: row['shop_phone'] as String,
+      politeNote: (row['polite_note'] as String?) ?? '',
+      shifts: [
+        for (final e in (row['shifts'] as List? ?? const []))
+          StoreShift.fromJson(Map<String, dynamic>.from(e as Map)),
+      ],
+    );
+  }
 }
