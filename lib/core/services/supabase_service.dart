@@ -19,10 +19,7 @@ class SupabaseService {
 
   // ===== Offers =====
   static Future<List<Map<String, dynamic>>> fetchOffers() async {
-    final response = await client
-        .from('offers')
-        .select()
-        .order('created_at', ascending: false);
+    final response = await client.from('offers').select().order('created_at', ascending: false);
     return List<Map<String, dynamic>>.from(response);
   }
 
@@ -40,10 +37,7 @@ class SupabaseService {
 
   // ===== Products =====
   static Future<List<Map<String, dynamic>>> fetchProducts() async {
-    final response = await client
-        .from('products')
-        .select()
-        .order('created_at', ascending: false);
+    final response = await client.from('products').select().order('created_at', ascending: false);
     return List<Map<String, dynamic>>.from(response);
   }
 
@@ -61,8 +55,7 @@ class SupabaseService {
 
   // ===== Store Settings =====
   static Future<Map<String, dynamic>?> fetchSettings(String id) async {
-    final response =
-        await client.from('store_settings').select().eq('id', id).maybeSingle();
+    final response = await client.from('store_settings').select().eq('id', id).maybeSingle();
     return response == null ? null : Map<String, dynamic>.from(response);
   }
 
@@ -72,10 +65,7 @@ class SupabaseService {
 
   // ===== Orders =====
   static Future<List<Map<String, dynamic>>> fetchOrders() async {
-    final response = await client
-        .from('orders')
-        .select()
-        .order('created_at', ascending: false);
+    final response = await client.from('orders').select().order('created_at', ascending: false);
     return List<Map<String, dynamic>>.from(response);
   }
 
@@ -84,10 +74,7 @@ class SupabaseService {
     return List<Map<String, dynamic>>.from(response);
   }
 
-  static Future<void> insertOrder(
-    Map<String, dynamic> orderRow,
-    List<Map<String, dynamic>> itemRows,
-  ) async {
+  static Future<void> insertOrder(Map<String, dynamic> orderRow, List<Map<String, dynamic>> itemRows) async {
     await client.from('orders').insert(orderRow);
     if (itemRows.isNotEmpty) {
       await client.from('order_items').insert(itemRows);
@@ -98,20 +85,27 @@ class SupabaseService {
     await client.from('orders').update({'status': status}).eq('id', id);
   }
 
-  // ===== Storage (مع ضغط حقيقي) =====
+  // ===== Storage (مع ضغط حقيقي للصور) =====
   static Future<String> uploadImage(Uint8List bytes, String fileName) async {
-    // ضغط الصورة إلى عرض 600px + جودة 70% (حجم ~80-120KB)
+    // 1. فك تشفير الصورة
     final original = img.decodeImage(bytes);
-    if (original == null) throw Exception('فشل قراءة الصورة');
+    if (original == null) throw Exception('فشل قراءة بيانات الصورة');
+    
+    // 2. تغيير الحجم إلى عرض 600 بكسل (يحافظ على النسبة)
     final resized = img.copyResize(original, width: 600);
+    
+    // 3. ضغط الصورة بجودة 70% (تنتج ملفاً بحجم ~80-120KB)
     final compressed = img.encodeJpg(resized, quality: 70);
     
+    // 4. الرفع إلى Supabase Storage
     final path = '$fileName.jpg';
     await client.storage.from('store-images').uploadBinary(
-          path,
-          Uint8List.fromList(compressed),
-          fileOptions: FileOptions(contentType: 'image/jpeg', upsert: true),
-        );
+      path,
+      Uint8List.fromList(compressed),
+      fileOptions: FileOptions(contentType: 'image/jpeg', upsert: true),
+    );
+    
+    // 5. إرجاع الرابط العام
     return client.storage.from('store-images').getPublicUrl(path);
   }
 }

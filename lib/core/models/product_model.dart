@@ -11,7 +11,7 @@ class Product {
     required this.id,
     required this.name,
     required this.price,
-    this.unit = "",
+    this.unit = '', // جعل الوحدة اختيارية مع قيمة افتراضية فارغة
     required this.categoryId,
     required this.description,
     this.imageUrl,
@@ -40,21 +40,21 @@ class Product {
         'id': id,
         'name': name,
         'price': price,
-        'unit': unit.isEmpty ? null : unit,
-        'category_id': categoryId,
+        'unit': unit.isEmpty ? null : unit, // إرسال null إذا كانت فارغة لتوفير المساحة
+        'categoryId': categoryId,
         'description': description,
-        'image_url': imageUrl,
+        'imageUrl': imageUrl,
       };
 
   factory Product.fromJson(Map<String, dynamic> json) {
     return Product(
       id: json['id'] as String,
       name: json['name'] as String,
-      price: double.parse(json['price'].toString()),
-      unit: (json['unit'] as String?) ?? '',
-      categoryId: json['category_id'] as String,
+      price: (json['price'] as num).toDouble(),
+      unit: (json['unit'] as String?) ?? '', // معالجة آمنة للـ null
+      categoryId: json['categoryId'] as String,
       description: (json['description'] as String?) ?? '',
-      imageUrl: json['image_url'] as String?,
+      imageUrl: json['imageUrl'] as String?,
     );
   }
 }
