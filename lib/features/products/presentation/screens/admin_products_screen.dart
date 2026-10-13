@@ -313,7 +313,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     final price = double.tryParse(_priceController.text.trim());
     final unit = _unitController.text.trim();
 
-    if (name.isEmpty || price == null || unit.isEmpty) {
+    if (name.isEmpty || price == null) {
       setState(() => _errorText = 'أكمل الحقول المطلوبة (الاسم، السعر، الوحدة).');
       return;
     }

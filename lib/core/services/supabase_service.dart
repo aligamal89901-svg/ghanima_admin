@@ -1,4 +1,6 @@
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
+import 'package:image/image.dart' as img;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class SupabaseService {
@@ -96,12 +98,18 @@ class SupabaseService {
     await client.from('orders').update({'status': status}).eq('id', id);
   }
 
-  // ===== Storage =====
+  // ===== Storage (مع ضغط حقيقي) =====
   static Future<String> uploadImage(Uint8List bytes, String fileName) async {
+    // ضغط الصورة إلى عرض 600px + جودة 70% (حجم ~80-120KB)
+    final original = img.decodeImage(bytes);
+    if (original == null) throw Exception('فشل قراءة الصورة');
+    final resized = img.copyResize(original, width: 600);
+    final compressed = img.encodeJpg(resized, quality: 70);
+    
     final path = '$fileName.jpg';
     await client.storage.from('store-images').uploadBinary(
           path,
-          bytes,
+          Uint8List.fromList(compressed),
           fileOptions: FileOptions(contentType: 'image/jpeg', upsert: true),
         );
     return client.storage.from('store-images').getPublicUrl(path);
