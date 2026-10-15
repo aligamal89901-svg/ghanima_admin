@@ -11,7 +11,7 @@ class Product {
     required this.id,
     required this.name,
     required this.price,
-    this.unit = '', // جعل الوحدة اختيارية مع قيمة افتراضية فارغة
+    this.unit = '',
     required this.categoryId,
     required this.description,
     this.imageUrl,
@@ -36,25 +36,31 @@ class Product {
     );
   }
 
-  Map<String, dynamic> toJson() => {
+  /// صف قاعدة البيانات بأسماء الأعمدة الصحيحة (snake_case)
+  Map<String, dynamic> toRow() => {
         'id': id,
         'name': name,
         'price': price,
-        'unit': unit.isEmpty ? null : unit, // إرسال null إذا كانت فارغة لتوفير المساحة
-        'categoryId': categoryId,
+        'unit': unit.isEmpty ? null : unit,
+        'category_id': categoryId,
         'description': description,
-        'imageUrl': imageUrl,
+        'image_url': imageUrl,
       };
 
-  factory Product.fromJson(Map<String, dynamic> json) {
+  Map<String, dynamic> toJson() => toRow();
+
+  factory Product.fromJson(Map<String, dynamic> json) =>
+      Product.fromRow(json);
+
+  factory Product.fromRow(Map<String, dynamic> row) {
     return Product(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      price: (json['price'] as num).toDouble(),
-      unit: (json['unit'] as String?) ?? '', // معالجة آمنة للـ null
-      categoryId: json['categoryId'] as String,
-      description: (json['description'] as String?) ?? '',
-      imageUrl: json['imageUrl'] as String?,
+      id: row['id'] as String,
+      name: row['name'] as String,
+      price: double.parse(row['price'].toString()),
+      unit: (row['unit'] as String?) ?? '',
+      categoryId: (row['category_id'] as String?) ?? '',
+      description: (row['description'] as String?) ?? '',
+      imageUrl: (row['image_url'] as String?) ?? (row['imageUrl'] as String?),
     );
   }
 }
