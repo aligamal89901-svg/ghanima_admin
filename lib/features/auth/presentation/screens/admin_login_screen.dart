@@ -4,6 +4,7 @@ import '../../../../core/controllers/offers_controller.dart';
 import '../../../../core/controllers/orders_controller.dart';
 import '../../../../core/controllers/products_controller.dart';
 import '../../../../core/controllers/settings_controller.dart';
+import '../../../../core/controllers/drivers_controller.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../orders/presentation/screens/admin_orders_screen.dart';
 
@@ -12,6 +13,7 @@ class AdminLoginScreen extends StatefulWidget {
   final OrdersController orders;
   final SettingsController settings;
   final OffersController offers;
+  final DriversController drivers;
 
   const AdminLoginScreen({
     super.key,
@@ -19,6 +21,7 @@ class AdminLoginScreen extends StatefulWidget {
     required this.orders,
     required this.settings,
     required this.offers,
+    required this.drivers,
   });
 
   @override
@@ -44,6 +47,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
             orders: widget.orders,
             settings: widget.settings,
             offers: widget.offers,
+            drivers: widget.drivers,
           ),
         ),
       );

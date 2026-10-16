@@ -4,6 +4,7 @@ import 'core/controllers/offers_controller.dart';
 import 'core/controllers/orders_controller.dart';
 import 'core/controllers/products_controller.dart';
 import 'core/controllers/settings_controller.dart';
+import 'core/controllers/drivers_controller.dart'; // تمت الإضافة
 import 'core/services/supabase_service.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/screens/admin_login_screen.dart';
@@ -21,6 +22,7 @@ class AdminApp extends StatefulWidget {
   final OrdersController orders = OrdersController();
   final SettingsController settings = SettingsController();
   final OffersController offers = OffersController();
+  final DriversController drivers = DriversController(); // تمت الإضافة
 
   @override
   State<AdminApp> createState() => _AdminAppState();
@@ -43,6 +45,7 @@ class _AdminAppState extends State<AdminApp> {
         widget.orders.load(),
         widget.settings.load(),
         widget.offers.load(),
+        widget.drivers.load(), // تمت الإضافة
       ]);
       if (mounted) {
         setState(() => _ready = true);
@@ -66,6 +69,7 @@ class _AdminAppState extends State<AdminApp> {
               orders: widget.orders,
               settings: widget.settings,
               offers: widget.offers,
+              drivers: widget.drivers, // تمت الإضافة
             )
           : _error != null
               ? Scaffold(
@@ -75,35 +79,19 @@ class _AdminAppState extends State<AdminApp> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.error_outline,
-                              size: 48, color: Color(0xFFD32F2F)),
+                          const Icon(Icons.error_outline, size: 48, color: Color(0xFFD32F2F)),
                           const SizedBox(height: 16),
-                          const Text(
-                            'خطأ في الاتصال',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+                          const Text('خطأ في الاتصال', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                           const SizedBox(height: 8),
-                          Text(
-                            _error!,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 12),
-                          ),
+                          Text(_error!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12)),
                           const SizedBox(height: 16),
-                          ElevatedButton(
-                            onPressed: _load,
-                            child: const Text('إعادة المحاولة'),
-                          ),
+                          ElevatedButton(onPressed: _load, child: const Text('إعادة المحاولة')),
                         ],
                       ),
                     ),
                   ),
                 )
-              : const Scaffold(
-                  body: Center(child: CircularProgressIndicator()),
-                ),
+              : const Scaffold(body: Center(child: CircularProgressIndicator())),
     );
   }
 }
