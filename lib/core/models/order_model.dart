@@ -3,11 +3,6 @@ import 'product_model.dart';
 
 enum OrderStatus { received, reviewing, preparing, ready, completed, cancelled }
 
-String? _nullIfEmpty(dynamic value) {
-  final s = value as String?;
-  return (s == null || s.isEmpty) ? null : s;
-}
-
 class OrderItem {
   final Product product;
   final int quantity;
@@ -36,6 +31,12 @@ class OrderModel {
   final String? customerPhone;
   final String? pickupLabel;
   final String? note;
+  final String? driverId;
+  final String? driverName;
+  final double? deliveryFee;
+  final String? customAddress;
+  final double? latitude;
+  final double? longitude;
   OrderStatus status;
 
   OrderModel({
@@ -47,10 +48,18 @@ class OrderModel {
     this.customerPhone,
     this.pickupLabel,
     this.note,
+    this.driverId,
+    this.driverName,
+    this.deliveryFee,
+    this.customAddress,
+    this.latitude,
+    this.longitude,
     this.status = OrderStatus.received,
   });
 
   int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
+
+  bool get isDelivery => driverId != null && driverId!.isNotEmpty;
 
   bool get cancellable =>
       status == OrderStatus.received ||
@@ -92,6 +101,12 @@ class OrderModel {
         'customerPhone': customerPhone,
         'pickupLabel': pickupLabel,
         'note': note,
+        'driverId': driverId,
+        'driverName': driverName,
+        'deliveryFee': deliveryFee,
+        'customAddress': customAddress,
+        'latitude': latitude,
+        'longitude': longitude,
         'status': status.name,
       };
 
@@ -103,69 +118,19 @@ class OrderModel {
           OrderItem.fromJson(element as Map<String, dynamic>),
       ],
       total: (json['total'] as num).toDouble(),
-      createdAt:
-          DateTime.fromMillisecondsSinceEpoch(json['createdAt'] as int),
+      createdAt: DateTime.fromMillisecondsSinceEpoch(json['createdAt'] as int),
       customerName: json['customerName'] as String?,
       customerPhone: json['customerPhone'] as String?,
       pickupLabel: json['pickupLabel'] as String?,
       note: json['note'] as String?,
+      driverId: json['driverId'] as String?,
+      driverName: json['driverName'] as String?,
+      deliveryFee: (json['deliveryFee'] as num?)?.toDouble(),
+      customAddress: json['customAddress'] as String?,
+      latitude: (json['latitude'] as num?)?.toDouble(),
+      longitude: (json['longitude'] as num?)?.toDouble(),
       status: OrderStatus.values.firstWhere(
         (s) => s.name == json['status'],
-        orElse: () => OrderStatus.received,
-      ),
-    );
-  }
-
-  Map<String, dynamic> toRow() => {
-        'id': id,
-        'customer_name': customerName ?? '',
-        'customer_phone': customerPhone ?? '',
-        'pickup_label': pickupLabel ?? '',
-        'note': note,
-        'total': total,
-        'status': status.name,
-        'created_at': createdAt.toIso8601String(),
-      };
-
-  List<Map<String, dynamic>> itemsToRows() => [
-        for (final item in items)
-          {
-            'order_id': id,
-            'product_id': item.product.id,
-            'product_name': item.product.name,
-            'product_price': item.product.price,
-            'quantity': item.quantity,
-          },
-      ];
-
-  factory OrderModel.fromRow(
-    Map<String, dynamic> row,
-    List<Map<String, dynamic>> itemRows,
-  ) {
-    return OrderModel(
-      id: row['id'] as String,
-      items: [
-        for (final r in itemRows)
-          OrderItem(
-            product: Product(
-              id: (r['product_id'] as String?) ?? '',
-              name: (r['product_name'] as String?) ?? '',
-              price: double.parse(r['product_price'].toString()),
-              unit: '',
-              categoryId: '',
-              description: '',
-            ),
-            quantity: (r['quantity'] as num).toInt(),
-          ),
-      ],
-      total: double.parse(row['total'].toString()),
-      createdAt: DateTime.parse(row['created_at'] as String).toLocal(),
-      customerName: _nullIfEmpty(row['customer_name']),
-      customerPhone: _nullIfEmpty(row['customer_phone']),
-      pickupLabel: _nullIfEmpty(row['pickup_label']),
-      note: _nullIfEmpty(row['note']),
-      status: OrderStatus.values.firstWhere(
-        (s) => s.name == row['status'],
         orElse: () => OrderStatus.received,
       ),
     );
