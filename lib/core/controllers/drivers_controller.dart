@@ -10,6 +10,10 @@ class DriversController extends ChangeNotifier {
 
   Future<void> load() async {
     if (_loaded) return;
+    await refresh();
+  }
+
+  Future<void> refresh() async {
     try {
       final rows = await SupabaseService.fetchDrivers();
       _items.clear();
@@ -24,20 +28,16 @@ class DriversController extends ChangeNotifier {
   Future<void> add(Driver driver) async {
     try {
       await SupabaseService.insertDriver(driver.toJson());
-      _items.add(driver);
-      notifyListeners();
+      await refresh();
     } catch (e) {
       debugPrint('Add driver error: $e');
     }
   }
 
   Future<void> update(Driver driver) async {
-    final index = _items.indexWhere((d) => d.id == driver.id);
-    if (index == -1) return;
     try {
       await SupabaseService.updateDriver(driver.id, driver.toJson());
-      _items[index] = driver;
-      notifyListeners();
+      await refresh();
     } catch (e) {
       debugPrint('Update driver error: $e');
     }
@@ -46,8 +46,7 @@ class DriversController extends ChangeNotifier {
   Future<void> delete(String id) async {
     try {
       await SupabaseService.deleteDriver(id);
-      _items.removeWhere((d) => d.id == id);
-      notifyListeners();
+      await refresh();
     } catch (e) {
       debugPrint('Delete driver error: $e');
     }

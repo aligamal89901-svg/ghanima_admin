@@ -15,12 +15,24 @@ class AdminDriversScreen extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('حذف المندوب', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-        content: Text('هل تريد حذف «${driver.name}» نهائيًا؟', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary)),
+        title: const Text(
+          'حذف المندوب',
+          style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+        ),
+        content: Text(
+          'هل تريد حذف «${driver.name}» نهائيًا؟',
+          style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('تراجع', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary))),
           TextButton(
-            onPressed: () { Navigator.of(dialogContext).pop(); drivers.delete(driver.id); },
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('تراجع', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary)),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              drivers.delete(driver.id);
+            },
             child: const Text('حذف', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontWeight: FontWeight.w700, color: Color(0xFFD32F2F))),
           ),
         ],
@@ -33,12 +45,18 @@ class AdminDriversScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.surface, elevation: 0,
-        title: const Text('المندوبين', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+        backgroundColor: AppColors.surface,
+        elevation: 0,
+        title: const Text(
+          'المندوبين',
+          style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+        ),
       ),
       floatingActionButton: FloatingActionButton(
         backgroundColor: AppColors.primary,
-        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => DriverFormScreen(drivers: drivers, driver: null))),
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (context) => DriverFormScreen(drivers: drivers, driver: null)),
+        ),
         child: const Icon(Icons.add, color: Colors.white),
       ),
       body: ListenableBuilder(
@@ -46,7 +64,12 @@ class AdminDriversScreen extends StatelessWidget {
         builder: (context, child) {
           final items = drivers.items;
           if (items.isEmpty) {
-            return const Center(child: Text('لا يوجد مندوبين، أضف أول مندوب بزر +.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textSecondary)));
+            return const Center(
+              child: Text(
+                'لا يوجد مندوبين، أضف أول مندوب بزر +.',
+                style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textSecondary),
+              ),
+            );
           }
           return ListView.separated(
             padding: const EdgeInsets.all(16),
@@ -56,31 +79,68 @@ class AdminDriversScreen extends StatelessWidget {
               final driver = items[index];
               return Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.divider)),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.divider),
+                ),
                 child: Row(
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: driver.photoUrl != null
-                          ? Image.network(driver.photoUrl!, width: 56, height: 56, fit: BoxFit.cover, errorBuilder: (_, _, _) => _defaultAvatar())
-                          : _defaultAvatar(),
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppColors.background,
+                        border: Border.all(color: AppColors.divider),
+                      ),
+                      child: driver.photoUrl != null && driver.photoUrl!.isNotEmpty
+                          ? ClipOval(
+                              child: Image.network(
+                                driver.photoUrl!,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => const Icon(Icons.person_outline, color: AppColors.primary, size: 26),
+                              ),
+                            )
+                          : const Icon(Icons.person_outline, color: AppColors.primary, size: 26),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(driver.name, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
-                          const SizedBox(height: 2),
                           Text(
-                            '${driver.vehicleType == 'car' ? '🚗 سيارة' : '🏍️ دراجة'} • رسوم: ${driver.deliveryFee} ر.ي • أدنى طلب: ${driver.minOrder} ر.ي',
-                            style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary),
+                            driver.name,
+                            style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              _infoBadge(
+                                icon: driver.vehicleType == 'car' ? Icons.directions_car : Icons.two_wheeler,
+                                label: driver.vehicleType == 'car' ? 'سيارة' : 'دراجة',
+                              ),
+                              const SizedBox(width: 6),
+                              _infoBadge(icon: Icons.payments_outlined, label: '${driver.deliveryFee.toStringAsFixed(0)} ر.ي'),
+                              const SizedBox(width: 6),
+                              _infoBadge(icon: Icons.shopping_bag_outlined, label: 'أدنى ${driver.minOrder.toStringAsFixed(0)}'),
+                            ],
                           ),
                         ],
                       ),
                     ),
-                    IconButton(icon: const Icon(Icons.edit_outlined, size: 20), color: AppColors.primary, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => DriverFormScreen(drivers: drivers, driver: driver)))),
-                    IconButton(icon: const Icon(Icons.delete_outline, size: 20), color: const Color(0xFFD32F2F), onPressed: () => _confirmDelete(context, driver)),
+                    IconButton(
+                      icon: const Icon(Icons.edit_outlined, size: 20),
+                      color: AppColors.primary,
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (context) => DriverFormScreen(drivers: drivers, driver: driver)),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline, size: 20),
+                      color: const Color(0xFFD32F2F),
+                      onPressed: () => _confirmDelete(context, driver),
+                    ),
                   ],
                 ),
               );
@@ -91,11 +151,30 @@ class AdminDriversScreen extends StatelessWidget {
     );
   }
 
-  Widget _defaultAvatar() {
+  Widget _infoBadge({required IconData icon, required String label}) {
     return Container(
-      width: 56, height: 56,
-      decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(12)),
-      child: const Icon(Icons.person_outline, color: AppColors.primary, size: 26),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.divider),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: AppColors.textSecondary),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: const TextStyle(
+              fontFamily: AppTextStyles.fontFamily,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -120,6 +199,7 @@ class _DriverFormScreenState extends State<DriverFormScreen> {
   String? _photoUrl;
   String? _errorText;
   bool _isUploading = false;
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -128,8 +208,8 @@ class _DriverFormScreenState extends State<DriverFormScreen> {
     if (d != null) {
       _nameController.text = d.name;
       _phoneController.text = d.phone;
-      _feeController.text = d.deliveryFee.toString();
-      _minOrderController.text = d.minOrder.toString();
+      _feeController.text = d.deliveryFee.toStringAsFixed(0);
+      _minOrderController.text = d.minOrder.toStringAsFixed(0);
       _timeController.text = d.avgTimeMinutes.toString();
       _vehicleType = d.vehicleType;
       _photoUrl = d.photoUrl;
@@ -138,8 +218,11 @@ class _DriverFormScreenState extends State<DriverFormScreen> {
 
   @override
   void dispose() {
-    _nameController.dispose(); _phoneController.dispose();
-    _feeController.dispose(); _minOrderController.dispose(); _timeController.dispose();
+    _nameController.dispose();
+    _phoneController.dispose();
+    _feeController.dispose();
+    _minOrderController.dispose();
+    _timeController.dispose();
     super.dispose();
   }
 
@@ -147,34 +230,72 @@ class _DriverFormScreenState extends State<DriverFormScreen> {
     final picker = ImagePicker();
     final file = await picker.pickImage(source: ImageSource.gallery, imageQuality: 60, maxWidth: 512);
     if (file == null) return;
-    
+
     setState(() => _isUploading = true);
     try {
       final bytes = await file.readAsBytes();
-      final fileName = 'drivers/${widget.driver?.id ?? widget.drivers.nextId()}_${DateTime.now().millisecondsSinceEpoch}';
+      final fileName = 'drivers/driver_${DateTime.now().millisecondsSinceEpoch}';
       final url = await SupabaseService.uploadImage(bytes, fileName);
-      setState(() { _photoUrl = url; _isUploading = false; });
+      setState(() {
+        _photoUrl = url;
+        _isUploading = false;
+      });
     } catch (e) {
-      setState(() { _errorText = 'فشل رفع الصورة: $e'; _isUploading = false; });
+      setState(() {
+        _errorText = 'فشل رفع الصورة: $e';
+        _isUploading = false;
+      });
     }
+  }
+
+  void _removeImage() {
+    setState(() {
+      _photoUrl = null;
+      _errorText = null;
+    });
   }
 
   void _save() {
     final name = _nameController.text.trim();
-    final phone = _phoneController.text.trim();
+    final phone = _phoneController.text.replaceAll(RegExp(r'\D'), '');
     final fee = double.tryParse(_feeController.text.trim());
     final minOrder = double.tryParse(_minOrderController.text.trim());
     final time = int.tryParse(_timeController.text.trim());
 
-    if (name.isEmpty || phone.isEmpty || fee == null || minOrder == null || time == null) {
-      setState(() => _errorText = 'أكمل جميع الحقول المطلوبة بشكل صحيح.');
+    if (name.isEmpty) {
+      setState(() => _errorText = 'أدخل الاسم الثلاثي للمندوب.');
+      return;
+    }
+    if (phone.length < 9 || phone.length > 15) {
+      setState(() => _errorText = 'أدخل رقم جوال صحيح (9–15 رقمًا).');
+      return;
+    }
+    if (fee == null || fee < 0) {
+      setState(() => _errorText = 'أدخل رسوم التوصيل بشكل صحيح.');
+      return;
+    }
+    if (minOrder == null || minOrder < 0) {
+      setState(() => _errorText = 'أدخل الحد الأدنى للطلب بشكل صحيح.');
+      return;
+    }
+    if (time == null || time <= 0) {
+      setState(() => _errorText = 'أدخل متوسط وقت التوصيل بالدقائق.');
       return;
     }
 
+    setState(() {
+      _errorText = null;
+      _isSaving = true;
+    });
+
     final driver = Driver(
       id: widget.driver?.id ?? widget.drivers.nextId(),
-      name: name, phone: phone, vehicleType: _vehicleType,
-      deliveryFee: fee, minOrder: minOrder, avgTimeMinutes: time,
+      name: name,
+      phone: phone,
+      vehicleType: _vehicleType,
+      deliveryFee: fee,
+      minOrder: minOrder,
+      avgTimeMinutes: time,
       photoUrl: _photoUrl,
     );
 
@@ -183,6 +304,28 @@ class _DriverFormScreenState extends State<DriverFormScreen> {
     } else {
       widget.drivers.update(driver);
     }
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: const Color(0xFF2E9E63),
+          margin: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          duration: const Duration(milliseconds: 1500),
+          content: Text(
+            widget.driver == null ? 'تم إضافة المندوب بنجاح' : 'تم حفظ تعديلات المندوب',
+            style: const TextStyle(
+              fontFamily: AppTextStyles.fontFamily,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: Colors.white,
+            ),
+          ),
+        ),
+      );
+
     Navigator.of(context).pop();
   }
 
@@ -191,38 +334,113 @@ class _DriverFormScreenState extends State<DriverFormScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.surface, elevation: 0,
-        title: Text(widget.driver == null ? 'إضافة مندوب' : 'تعديل مندوب', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+        backgroundColor: AppColors.surface,
+        elevation: 0,
+        title: Text(
+          widget.driver == null ? 'إضافة مندوب' : 'تعديل مندوب',
+          style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+        ),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          GestureDetector(
-            onTap: _isUploading ? null : _pickImage,
-            child: Container(
-              height: 120, width: 120,
-              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.divider)),
-              child: _isUploading
-                  ? const Center(child: CircularProgressIndicator())
-                  : _photoUrl != null
-                      ? ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.network(_photoUrl!, fit: BoxFit.cover))
-                      : const Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.add_photo_alternate_outlined, size: 36, color: AppColors.textSecondary), SizedBox(height: 8), Text('صورة (اختياري)', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, color: AppColors.textSecondary))]),
+          Center(
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                GestureDetector(
+                  onTap: _isUploading ? null : _pickImage,
+                  child: Container(
+                    width: 110,
+                    height: 110,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.surface,
+                      border: Border.all(color: AppColors.divider, width: 2),
+                    ),
+                    child: _isUploading
+                        ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+                        : _photoUrl != null && _photoUrl!.isNotEmpty
+                            ? ClipOval(
+                                child: Image.network(
+                                  _photoUrl!,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => const Icon(Icons.add_photo_alternate_outlined, size: 32, color: AppColors.textSecondary),
+                                ),
+                              )
+                            : const Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.add_photo_alternate_outlined, size: 30, color: AppColors.textSecondary),
+                                  SizedBox(height: 4),
+                                  Text(
+                                    'صورة اختيارية',
+                                    style: TextStyle(
+                                      fontFamily: AppTextStyles.fontFamily,
+                                      fontSize: 10,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                  ),
+                ),
+                if (_photoUrl != null && _photoUrl!.isNotEmpty)
+                  Positioned(
+                    top: -4,
+                    right: -4,
+                    child: GestureDetector(
+                      onTap: _removeImage,
+                      child: Container(
+                        padding: const EdgeInsets.all(5),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFD32F2F),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.close, size: 14, color: Colors.white),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           _field(_nameController, 'الاسم الثلاثي'),
           const SizedBox(height: 12),
           _field(_phoneController, 'رقم الجوال', keyboard: TextInputType.phone),
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.divider)),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.divider),
+            ),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
-                value: _vehicleType, isExpanded: true,
+                value: _vehicleType,
+                isExpanded: true,
                 items: const [
-                  DropdownMenuItem(value: 'motorcycle', child: Text('🏍️ دراجة نارية', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textPrimary))),
-                  DropdownMenuItem(value: 'car', child: Text('🚗 سيارة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textPrimary))),
+                  DropdownMenuItem(
+                    value: 'motorcycle',
+                    child: Row(
+                      children: [
+                        Icon(Icons.two_wheeler, size: 18, color: AppColors.textPrimary),
+                        SizedBox(width: 8),
+                        Text('دراجة نارية', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textPrimary)),
+                      ],
+                    ),
+                  ),
+                  DropdownMenuItem(
+                    value: 'car',
+                    child: Row(
+                      children: [
+                        Icon(Icons.directions_car, size: 18, color: AppColors.textPrimary),
+                        SizedBox(width: 8),
+                        Text('سيارة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textPrimary)),
+                      ],
+                    ),
+                  ),
                 ],
                 onChanged: (value) => setState(() => _vehicleType = value!),
               ),
@@ -240,19 +458,56 @@ class _DriverFormScreenState extends State<DriverFormScreen> {
           _field(_timeController, 'متوسط وقت التوصيل (دقيقة)', keyboard: TextInputType.number),
           if (_errorText != null) ...[
             const SizedBox(height: 8),
-            Text(_errorText!, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFD32F2F))),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFD32F2F).withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFD32F2F).withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.error_outline, size: 16, color: Color(0xFFD32F2F)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _errorText!,
+                      style: const TextStyle(
+                        fontFamily: AppTextStyles.fontFamily,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFFD32F2F),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
           const SizedBox(height: 20),
           GestureDetector(
-            onTap: _save,
+            onTap: _isSaving ? null : _save,
             child: Container(
               height: 52,
               decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
+                gradient: const LinearGradient(
+                  colors: [AppColors.primary, AppColors.primaryDark],
+                  begin: AlignmentDirectional.topStart,
+                  end: AlignmentDirectional.bottomEnd,
+                ),
                 borderRadius: BorderRadius.circular(14),
               ),
               alignment: Alignment.center,
-              child: const Text('حفظ', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
+              child: _isSaving
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Text(
+                      'حفظ',
+                      style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white),
+                    ),
             ),
           ),
         ],
@@ -262,10 +517,13 @@ class _DriverFormScreenState extends State<DriverFormScreen> {
 
   Widget _field(TextEditingController controller, String hint, {TextInputType? keyboard}) {
     return TextField(
-      controller: controller, keyboardType: keyboard,
+      controller: controller,
+      keyboardType: keyboard,
       decoration: InputDecoration(
-        hintText: hint, hintStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
-        filled: true, fillColor: AppColors.surface,
+        hintText: hint,
+        hintStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
+        filled: true,
+        fillColor: AppColors.surface,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AppColors.divider)),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AppColors.primary)),
