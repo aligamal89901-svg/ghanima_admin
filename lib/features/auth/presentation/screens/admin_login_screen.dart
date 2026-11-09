@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import '../../../../core/app_constants.dart';
+import '../../../../core/controllers/drivers_controller.dart';
 import '../../../../core/controllers/offers_controller.dart';
 import '../../../../core/controllers/orders_controller.dart';
 import '../../../../core/controllers/products_controller.dart';
 import '../../../../core/controllers/settings_controller.dart';
-import '../../../../core/controllers/drivers_controller.dart';
+import '../../../../core/services/driver_session.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../chat/presentation/screens/driver_home_screen.dart';
+import '../../../chat/presentation/screens/driver_login_screen.dart';
 import '../../../orders/presentation/screens/admin_orders_screen.dart';
 
 class AdminLoginScreen extends StatefulWidget {
@@ -53,6 +56,35 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
       );
     } else {
       setState(() => _error = true);
+    }
+  }
+
+  void _onDriverPressed() {
+    if (DriverSession.isLoggedIn) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => DriverHomeScreen(
+            driver: DriverSession.current!,
+            products: widget.products,
+            orders: widget.orders,
+            settings: widget.settings,
+            offers: widget.offers,
+            drivers: widget.drivers,
+          ),
+        ),
+      );
+    } else {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) => DriverLoginScreen(
+            products: widget.products,
+            orders: widget.orders,
+            settings: widget.settings,
+            offers: widget.offers,
+            drivers: widget.drivers,
+          ),
+        ),
+      );
     }
   }
 
@@ -148,13 +180,44 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                 ),
                 alignment: Alignment.center,
                 child: const Text(
-                  'دخول',
+                  'دخول المدير',
                   style: TextStyle(
                     fontFamily: AppTextStyles.fontFamily,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,
                   ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            GestureDetector(
+              onTap: _onDriverPressed,
+              child: Container(
+                height: 52,
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.primary),
+                ),
+                alignment: Alignment.center,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.delivery_dining_outlined, color: AppColors.primary, size: 20),
+                    const SizedBox(width: 8),
+                    Text(
+                      DriverSession.isLoggedIn
+                          ? 'المتابعة كمندوب: ${DriverSession.current!.name}'
+                          : 'دخول المندوب',
+                      style: const TextStyle(
+                        fontFamily: AppTextStyles.fontFamily,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

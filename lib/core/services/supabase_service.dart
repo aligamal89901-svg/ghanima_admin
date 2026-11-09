@@ -10,10 +10,7 @@ class SupabaseService {
   static late final SupabaseClient client;
 
   static Future<void> initialize() async {
-    await Supabase.initialize(
-      url: _url,
-      publishableKey: _anonKey,
-    );
+    await Supabase.initialize(url: _url, publishableKey: _anonKey);
     client = Supabase.instance.client;
   }
 
@@ -51,6 +48,10 @@ class SupabaseService {
     final response = await client.from('order_items').select();
     return List<Map<String, dynamic>>.from(response);
   }
+  static Future<Map<String, dynamic>?> fetchOrderById(String id) async {
+    final response = await client.from('orders').select().eq('id', id).maybeSingle();
+    return response == null ? null : Map<String, dynamic>.from(response);
+  }
   static Future<void> insertOrder(Map<String, dynamic> orderRow, List<Map<String, dynamic>> itemRows) async {
     await client.from('orders').insert(orderRow);
     if (itemRows.isNotEmpty) {
@@ -61,19 +62,57 @@ class SupabaseService {
     await client.from('orders').update({'status': status}).eq('id', id);
   }
 
-  // ===== Drivers (جديد) =====
+  // ===== Drivers =====
   static Future<List<Map<String, dynamic>>> fetchDrivers() async {
     final response = await client.from('drivers').select().order('created_at', ascending: false);
     return List<Map<String, dynamic>>.from(response);
   }
-  static Future<void> insertDriver(Map<String, dynamic> driver) async {
-    await client.from('drivers').insert(driver);
+  static Future<Map<String, dynamic>?> fetchDriverById(String id) async {
+    final response = await client.from('drivers').select().eq('id', id).maybeSingle();
+    return response == null ? null : Map<String, dynamic>.from(response);
   }
-  static Future<void> updateDriver(String id, Map<String, dynamic> driver) async {
-    await client.from('drivers').update(driver).eq('id', id);
+  static Future<Map<String, dynamic>?> fetchDriverByPhone(String phone) async {
+    final response = await client.from('drivers').select().eq('phone', phone).eq('is_active', true).maybeSingle();
+    return response == null ? null : Map<String, dynamic>.from(response);
   }
-  static Future<void> deleteDriver(String id) async {
-    await client.from('drivers').delete().eq('id', id);
+  static Future<void> insertDriver(Map<String, dynamic> driver) async { await client.from('drivers').insert(driver); }
+  static Future<void> updateDriver(String id, Map<String, dynamic> driver) async { await client.from('drivers').update(driver).eq('id', id); }
+  static Future<void> deleteDriver(String id) async { await client.from('drivers').delete().eq('id', id); }
+
+  // ===== Deliveries =====
+  static Future<List<Map<String, dynamic>>> fetchDeliveriesForDriver(String driverId) async {
+    final response = await client.from('deliveries').select().eq('driver_id', driverId).order('created_at', ascending: false);
+    return List<Map<String, dynamic>>.from(response);
+  }
+  static Future<Map<String, dynamic>?> fetchDeliveryById(String id) async {
+    final response = await client.from('deliveries').select().eq('id', id).maybeSingle();
+    return response == null ? null : Map<String, dynamic>.from(response);
+  }
+  static Future<void> endDeliverySession(String deliveryId) async {
+    await client.from('deliveries').update({
+      'chat_enabled': false,
+      'status': 'delivered',
+      'updated_at': DateTime.now().toIso8601String(),
+    }).eq('id', deliveryId);
+  }
+
+  // ===== Messages =====
+  static Future<List<Map<String, dynamic>>> fetchMessages(String deliveryId) async {
+    final response = await client.from('messages').select().eq('delivery_id', deliveryId).order('created_at', ascending: true);
+    return List<Map<String, dynamic>>.from(response);
+  }
+  static Future<void> sendMessage({
+    required String deliveryId,
+    required String senderType,
+    required String senderName,
+    required String message,
+  }) async {
+    await client.from('messages').insert({
+      'delivery_id': deliveryId,
+      'sender_type': senderType,
+      'sender_name': senderName,
+      'message': message,
+    });
   }
 
   // ===== Storage =====
