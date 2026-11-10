@@ -7,7 +7,6 @@ import '../../../../core/controllers/products_controller.dart';
 import '../../../../core/controllers/settings_controller.dart';
 import '../../../../core/models/order_model.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../drivers/presentation/screens/admin_drivers_screen.dart';
 import '../../../offers/presentation/screens/admin_offers_screen.dart';
 import '../../../products/presentation/screens/admin_products_screen.dart';
 import '../../../settings/presentation/screens/admin_settings_screen.dart';
@@ -126,11 +125,7 @@ class AdminOrdersScreen extends StatelessWidget {
                           children: [
                             Row(
                               children: [
-                                const Icon(
-                                  Icons.delivery_dining,
-                                  size: 18,
-                                  color: Color(0xFF2E9E63),
-                                ),
+                                const Icon(Icons.delivery_dining, size: 18, color: Color(0xFF2E9E63)),
                                 const SizedBox(width: 6),
                                 const Text(
                                   'طلب توصيل',
@@ -166,8 +161,7 @@ class AdminOrdersScreen extends StatelessWidget {
                                 ),
                               ),
                             ],
-                            if (order.customAddress != null &&
-                                order.customAddress!.isNotEmpty) ...[
+                            if (order.customAddress != null && order.customAddress!.isNotEmpty) ...[
                               const SizedBox(height: 4),
                               Text(
                                 'العنوان: ${order.customAddress}',
@@ -299,7 +293,7 @@ class AdminOrdersScreen extends StatelessWidget {
         backgroundColor: AppColors.surface,
         elevation: 0,
         title: const Text(
-          'الطلبات الواردة',
+          'طلبات الاستلام',
           style: TextStyle(
             fontFamily: AppTextStyles.fontFamily,
             fontSize: 18,
@@ -312,15 +306,6 @@ class AdminOrdersScreen extends StatelessWidget {
             icon: const Icon(Icons.refresh_outlined, color: AppColors.primary),
             tooltip: 'تحديث',
             onPressed: () => orders.refresh(),
-          ),
-          IconButton(
-            icon: const Icon(Icons.delivery_dining_outlined, color: AppColors.primary),
-            tooltip: 'المندوبين',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) => AdminDriversScreen(drivers: drivers),
-              ),
-            ),
           ),
           IconButton(
             icon: const Icon(Icons.local_offer_outlined, color: AppColors.primary),
@@ -364,11 +349,12 @@ class AdminOrdersScreen extends StatelessWidget {
       body: ListenableBuilder(
         listenable: orders,
         builder: (context, child) {
-          final items = orders.items;
-          if (items.isEmpty) {
+          final pickupOrders = orders.items.where((o) => !o.isDelivery).toList();
+          if (pickupOrders.isEmpty) {
             return const Center(
               child: Text(
-                'لا توجد طلبات واردة بعد.',
+                'لا توجد طلبات استلام واردة.\nطلبات التوصيل تظهر عند المندوب المخصص.',
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: AppTextStyles.fontFamily,
                   fontSize: 14,
@@ -379,9 +365,9 @@ class AdminOrdersScreen extends StatelessWidget {
           }
           return ListView.separated(
             padding: const EdgeInsets.all(16),
-            itemCount: items.length,
+            itemCount: pickupOrders.length,
             separatorBuilder: (context, index) => const SizedBox(height: 12),
-            itemBuilder: (context, index) => _buildCard(context, items[index]),
+            itemBuilder: (context, index) => _buildCard(context, pickupOrders[index]),
           );
         },
       ),
@@ -403,21 +389,6 @@ class AdminOrdersScreen extends StatelessWidget {
           children: [
             Row(
               children: [
-                if (order.isDelivery) ...[
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF2E9E63).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(
-                      Icons.delivery_dining,
-                      size: 16,
-                      color: Color(0xFF2E9E63),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                ],
                 Expanded(
                   child: Text(
                     order.customerName ?? order.id,
@@ -450,27 +421,6 @@ class AdminOrdersScreen extends StatelessWidget {
                 ),
               ],
             ),
-            if (order.isDelivery && order.driverName != null) ...[
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  const Icon(
-                    Icons.person_outline,
-                    size: 14,
-                    color: AppColors.textSecondary,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'المندوب: ${order.driverName}',
-                    style: const TextStyle(
-                      fontFamily: AppTextStyles.fontFamily,
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ],
             const SizedBox(height: 8),
             Row(
               children: [

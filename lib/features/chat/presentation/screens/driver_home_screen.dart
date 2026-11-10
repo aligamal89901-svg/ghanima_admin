@@ -39,6 +39,7 @@ class DriverHomeScreen extends StatefulWidget {
 class _DriverHomeScreenState extends State<DriverHomeScreen> {
   List<Delivery> _deliveries = [];
   final Map<String, Map<String, dynamic>> _orders = {};
+  final Map<String, String> _deliveryStatuses = {};
   bool _loading = true;
   Timer? _poll;
 
@@ -64,6 +65,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
           final orderRow = await SupabaseService.fetchOrderById(d.orderId);
           if (orderRow != null) _orders[d.orderId] = orderRow;
         }
+        _deliveryStatuses[d.id] = d.status;
       }
       if (!mounted) return;
       setState(() {
@@ -72,6 +74,81 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
       });
     } catch (e) {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _advanceDelivery(Delivery delivery) async {
+    final order = _orders[delivery.orderId];
+    if (order == null) return;
+
+    final currentStatus = order['status'] as String? ?? 'received';
+    String nextStatus = '';
+    String nextLabel = '';
+
+    switch (currentStatus) {
+      case 'received':
+        nextStatus = 'reviewing';
+        nextLabel = 'قيد المراجعة';
+        break;
+      case 'reviewing':
+        nextStatus = 'preparing';
+        nextLabel = 'جاري التجهيز';
+        break;
+      case 'preparing':
+        nextStatus = 'ready';
+        nextLabel = 'جاهز للتسليم';
+        break;
+      case 'ready':
+        nextStatus = 'completed';
+        nextLabel = 'مكتمل';
+        break;
+      default:
+        return;
+    }
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('تأكيد تغيير الحالة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+        content: Text('تغيير حالة الطلب إلى "$nextLabel"؟', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary)),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('تراجع', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary))),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('تأكيد', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontWeight: FontWeight.w700, color: AppColors.primary)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    try {
+      await SupabaseService.updateOrderStatus(delivery.orderId, nextStatus);
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: const Color(0xFF2E9E63),
+            margin: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            duration: const Duration(milliseconds: 1500),
+            content: Text(
+              'تم تغيير الحالة إلى "$nextLabel"',
+              style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white),
+            ),
+          ),
+        );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('فشل تغيير الحالة: $e')),
+      );
     }
   }
 
@@ -106,6 +183,16 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
         ],
       ),
     );
+  }
+
+  String _nextStatusLabel(String currentStatus) {
+    switch (currentStatus) {
+      case 'received': return 'قيد المراجعة';
+      case 'reviewing': return 'جاري التجهيز';
+      case 'preparing': return 'جاهز للتسليم';
+      case 'ready': return 'مكتمل';
+      default: return '';
+    }
   }
 
   @override
@@ -143,44 +230,101 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
   Widget _card(Delivery d) {
     final order = _orders[d.orderId];
     final customerName = (order?['customer_name'] as String?) ?? 'عميل';
-    final total = double.tryParse((order?['total'] ?? 0).toString()) ?? 0;
-    return GestureDetector(
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (context) => ChatScreen(deliveryId: d.id, meType: 'driver', meName: widget.driver.name),
-        ),
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.divider)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(child: Text(customerName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary))),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
-                  child: Text(d.statusLabel, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.primary)),
+    final customerPhone = (order?['customer_phone'] as String?) ?? '';
+    final total = double.tryParse(order?['total']?.toString() ?? '0') ?? 0.0;
+    final orderStatus = (order?['status'] as String?) ?? 'received';
+    final canAdvance = orderStatus == 'received' || orderStatus == 'reviewing' || orderStatus == 'preparing' || orderStatus == 'ready';
+    final nextLabel = _nextStatusLabel(orderStatus);
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.divider)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(customerName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                    if (customerPhone.isNotEmpty)
+                      Text(customerPhone, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
+                  ],
                 ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                const Icon(Icons.chat_bubble_outline, size: 14, color: AppColors.textSecondary),
-                const SizedBox(width: 6),
-                Text(
-                  d.ended ? 'جلسة منتهية' : (d.chatEnabled ? 'محادثة مفتوحة' : 'المحادثة تفتح عند الجهوزية'),
-                  style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: d.ended ? const Color(0xFFD32F2F) : (d.chatEnabled ? const Color(0xFF2E9E63) : AppColors.textSecondary)),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
+                child: Text(d.statusLabel, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.primary)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              const Icon(Icons.chat_bubble_outline, size: 14, color: AppColors.textSecondary),
+              const SizedBox(width: 6),
+              Text(
+                d.ended ? 'جلسة منتهية' : (d.chatEnabled ? 'محادثة مفتوحة' : 'المحادثة تفتح عند الجهوزية'),
+                style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: d.ended ? const Color(0xFFD32F2F) : (d.chatEnabled ? const Color(0xFF2E9E63) : AppColors.textSecondary)),
+              ),
+              const Spacer(),
+              Text('${total.toStringAsFixed(2)} ${AppConstants.currency}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              if (canAdvance)
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => _advanceDelivery(d),
+                    child: Container(
+                      height: 40,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        'التالي: $nextLabel',
+                        style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white),
+                      ),
+                    ),
+                  ),
                 ),
-                const Spacer(),
-                Text('${total.toStringAsFixed(2)} ${AppConstants.currency}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary)),
-              ],
-            ),
-          ],
-        ),
+              if (canAdvance && d.chatEnabled) const SizedBox(width: 8),
+              if (d.chatEnabled && !d.ended)
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => ChatScreen(deliveryId: d.id, meType: 'driver', meName: widget.driver.name),
+                      ),
+                    ),
+                    child: Container(
+                      height: 40,
+                      decoration: BoxDecoration(
+                        border: Border.all(color: const Color(0xFF2E9E63)),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.chat_bubble_outline, size: 16, color: Color(0xFF2E9E63)),
+                          SizedBox(width: 6),
+                          Text('محادثة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF2E9E63))),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }
