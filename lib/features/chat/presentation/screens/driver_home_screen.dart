@@ -39,7 +39,6 @@ class DriverHomeScreen extends StatefulWidget {
 class _DriverHomeScreenState extends State<DriverHomeScreen> {
   List<Delivery> _deliveries = [];
   final Map<String, Map<String, dynamic>> _orders = {};
-  final Map<String, String> _deliveryStatuses = {};
   bool _loading = true;
   Timer? _poll;
 
@@ -47,7 +46,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
   void initState() {
     super.initState();
     _load();
-    _poll = Timer.periodic(const Duration(seconds: 6), (_) => _load());
+    _poll = Timer.periodic(const Duration(seconds: 2), (_) => _load());
   }
 
   @override
@@ -61,11 +60,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
       final rows = await SupabaseService.fetchDeliveriesForDriver(widget.driver.id);
       final list = rows.map(Delivery.fromRow).toList();
       for (final d in list) {
-        if (!_orders.containsKey(d.orderId)) {
-          final orderRow = await SupabaseService.fetchOrderById(d.orderId);
-          if (orderRow != null) _orders[d.orderId] = orderRow;
-        }
-        _deliveryStatuses[d.id] = d.status;
+        final orderRow = await SupabaseService.fetchOrderById(d.orderId);
+        if (orderRow != null) _orders[d.orderId] = orderRow;
       }
       if (!mounted) return;
       setState(() {
@@ -78,10 +74,12 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
   }
 
   Future<void> _advanceDelivery(Delivery delivery) async {
-    final order = _orders[delivery.orderId];
-    if (order == null) return;
+    final freshOrder = await SupabaseService.fetchOrderById(delivery.orderId);
+    if (!mounted) return;
+    if (freshOrder == null) return;
+    _orders[delivery.orderId] = freshOrder;
 
-    final currentStatus = order['status'] as String? ?? 'received';
+    final currentStatus = freshOrder['status'] as String? ?? 'received';
     String nextStatus = '';
     String nextLabel = '';
 
@@ -123,12 +121,14 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
       ),
     );
 
+    if (!mounted) return;
     if (confirm != true) return;
 
     try {
       await SupabaseService.updateOrderStatus(delivery.orderId, nextStatus);
       await _load();
       if (!mounted) return;
+      setState(() {});
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(

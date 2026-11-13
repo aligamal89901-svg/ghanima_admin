@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/delivery_model.dart';
@@ -11,6 +12,7 @@ class ChatController extends ChangeNotifier {
   final List<ChatMessage> _messages = [];
   RealtimeChannel? _msgChannel;
   RealtimeChannel? _delChannel;
+  Timer? _pollTimer;
   bool _sending = false;
 
   Delivery? get delivery => _delivery;
@@ -27,6 +29,37 @@ class ChatController extends ChangeNotifier {
     _messages.addAll(rows.map((r) => ChatMessage.fromRow(r)));
     notifyListeners();
     _subscribe(deliveryId);
+    _pollTimer = Timer.periodic(const Duration(seconds: 2), (_) => _pollRefresh());
+  }
+
+  Future<void> _pollRefresh() async {
+    if (_deliveryId == null) return;
+    try {
+      final rows = await SupabaseService.fetchMessages(_deliveryId!);
+      final fresh = rows.map((r) => ChatMessage.fromRow(r)).toList();
+      bool changed = fresh.length != _messages.length;
+      if (!changed) {
+        for (int i = 0; i < fresh.length; i++) {
+          if (fresh[i].id != _messages[i].id) {
+            changed = true;
+            break;
+          }
+        }
+      }
+      if (changed) {
+        _messages.clear();
+        _messages.addAll(fresh);
+        notifyListeners();
+      }
+      final dRow = await SupabaseService.fetchDeliveryById(_deliveryId!);
+      if (dRow != null) {
+        final d = Delivery.fromRow(dRow);
+        if (_delivery == null || d.chatEnabled != _delivery!.chatEnabled || d.status != _delivery!.status) {
+          _delivery = d;
+          notifyListeners();
+        }
+      }
+    } catch (_) {}
   }
 
   Future<void> refreshDelivery() async {
@@ -104,6 +137,7 @@ class ChatController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _pollTimer?.cancel();
     if (_msgChannel != null) _client.removeChannel(_msgChannel!);
     if (_delChannel != null) _client.removeChannel(_delChannel!);
     super.dispose();
