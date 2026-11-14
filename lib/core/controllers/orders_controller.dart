@@ -9,41 +9,51 @@ class OrdersController extends ChangeNotifier {
   final List<OrderModel> _items = [];
   final Map<String, Driver> _driversMap = {};
   bool _loaded = false;
+  bool _refreshing = false;
 
   List<OrderModel> get items => List.unmodifiable(_items);
 
   Future<void> load() async {
     if (_loaded) return;
-    
+    await _rebuild();
+    _loaded = true;
+  }
+
+  Future<void> refresh() async {
+    if (_refreshing) return;
+    _refreshing = true;
     try {
-      // جلب بيانات المندوبين أولاً
+      await _rebuild();
+      _loaded = true;
+    } finally {
+      _refreshing = false;
+    }
+  }
+
+  Future<void> _rebuild() async {
+    try {
       final driversData = await SupabaseService.fetchDrivers();
-      _driversMap.clear();
+      final driversMap = <String, Driver>{};
       for (final d in driversData) {
         final driver = Driver.fromJson(d);
-        _driversMap[driver.id] = driver;
+        driversMap[driver.id] = driver;
       }
 
-      // جلب الطلبات من Supabase
       final ordersData = await SupabaseService.fetchOrders();
       final itemsData = await SupabaseService.fetchOrderItems();
+      final productsData = await SupabaseService.fetchProducts();
+      final productsMap = {for (final p in productsData) p['id'] as String: p};
 
-      // تجميع العناصر حسب الطلب
       final itemsByOrder = <String, List<Map<String, dynamic>>>{};
       for (final item in itemsData) {
         final orderId = item['order_id'] as String;
         itemsByOrder.putIfAbsent(orderId, () => []).add(item);
       }
 
-      // بناء قائمة الطلبات
-      _items.clear();
+      final built = <OrderModel>[];
       for (final orderRow in ordersData) {
         final orderId = orderRow['id'] as String;
         final orderItems = itemsByOrder[orderId] ?? [];
-
-        // جلب تفاصيل المنتجات من قائمة المنتجات الموجودة
-        final products = await SupabaseService.fetchProducts();
-        final productsMap = {for (final p in products) p['id'] as String: p};
 
         final items = <OrderItem>[];
         for (final itemRow in orderItems) {
@@ -62,9 +72,9 @@ class OrdersController extends ChangeNotifier {
         }
 
         final driverId = orderRow['driver_id'] as String?;
-        final driver = driverId != null ? _driversMap[driverId] : null;
+        final driver = driverId != null ? driversMap[driverId] : null;
 
-        _items.add(OrderModel(
+        built.add(OrderModel(
           id: orderId,
           items: items,
           total: (orderRow['total'] as num).toDouble(),
@@ -86,7 +96,12 @@ class OrdersController extends ChangeNotifier {
         ));
       }
 
-      _loaded = true;
+      _driversMap
+        ..clear()
+        ..addAll(driversMap);
+      _items
+        ..clear()
+        ..addAll(built);
       notifyListeners();
     } catch (e) {
       debugPrint('Load orders from Supabase error: $e');
@@ -112,11 +127,5 @@ class OrdersController extends ChangeNotifier {
     } catch (e) {
       debugPrint('Cancel order error: $e');
     }
-  }
-
-  Future<void> refresh() async {
-    _loaded = false;
-    _items.clear();
-    await load();
   }
 }
