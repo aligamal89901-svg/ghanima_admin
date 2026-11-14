@@ -5,11 +5,10 @@ import '../../../../core/controllers/offers_controller.dart';
 import '../../../../core/controllers/orders_controller.dart';
 import '../../../../core/controllers/products_controller.dart';
 import '../../../../core/controllers/settings_controller.dart';
-import '../../../../core/services/driver_session.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../chat/presentation/screens/driver_home_screen.dart';
 import '../../../chat/presentation/screens/driver_login_screen.dart';
 import '../../../orders/presentation/screens/admin_orders_screen.dart';
+import '../../../orders/presentation/screens/store_orders_gate_screen.dart';
 
 class AdminLoginScreen extends StatefulWidget {
   final ProductsController products;
@@ -60,32 +59,31 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
   }
 
   void _onDriverPressed() {
-    if (DriverSession.isLoggedIn) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (context) => DriverHomeScreen(
-            driver: DriverSession.current!,
-            products: widget.products,
-            orders: widget.orders,
-            settings: widget.settings,
-            offers: widget.offers,
-            drivers: widget.drivers,
-          ),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => DriverLoginScreen(
+          products: widget.products,
+          orders: widget.orders,
+          settings: widget.settings,
+          offers: widget.offers,
+          drivers: widget.drivers,
         ),
-      );
-    } else {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (context) => DriverLoginScreen(
-            products: widget.products,
-            orders: widget.orders,
-            settings: widget.settings,
-            offers: widget.offers,
-            drivers: widget.drivers,
-          ),
+      ),
+    );
+  }
+
+  void _onStoreOrdersPressed() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => StoreOrdersGateScreen(
+          products: widget.products,
+          orders: widget.orders,
+          settings: widget.settings,
+          offers: widget.offers,
+          drivers: widget.drivers,
         ),
-      );
-    }
+      ),
+    );
   }
 
   @override
@@ -109,22 +107,13 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
             const Text(
               AppConstants.appName,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: AppTextStyles.fontFamily,
-                fontSize: 26,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              ),
+              style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
             ),
             const SizedBox(height: 6),
             const Text(
               'لوحة تحكم المدير',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: AppTextStyles.fontFamily,
-                fontSize: 13,
-                color: AppColors.textSecondary,
-              ),
+              style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 32),
             TextField(
@@ -134,17 +123,12 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
               textAlign: TextAlign.center,
               decoration: InputDecoration(
                 hintText: 'رمز الدخول',
-                hintStyle: const TextStyle(
-                  fontFamily: AppTextStyles.fontFamily,
-                  color: AppColors.textSecondary,
-                ),
+                hintStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
                 filled: true,
                 fillColor: AppColors.surface,
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(
-                    color: _error ? const Color(0xFFD32F2F) : AppColors.divider,
-                  ),
+                  borderSide: BorderSide(color: _error ? const Color(0xFFD32F2F) : AppColors.divider),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -154,16 +138,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
             ),
             if (_error) ...[
               const SizedBox(height: 8),
-              const Text(
-                'الرمز غير صحيح، حاول مجددًا.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: AppTextStyles.fontFamily,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFFD32F2F),
-                ),
-              ),
+              const Text('الرمز غير صحيح، حاول مجددًا.', textAlign: TextAlign.center, style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFD32F2F))),
             ],
             const SizedBox(height: 20),
             GestureDetector(
@@ -171,23 +146,11 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
               child: Container(
                 height: 52,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [AppColors.primary, AppColors.primaryDark],
-                    begin: AlignmentDirectional.topStart,
-                    end: AlignmentDirectional.bottomEnd,
-                  ),
+                  gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 alignment: Alignment.center,
-                child: const Text(
-                  'دخول المدير',
-                  style: TextStyle(
-                    fontFamily: AppTextStyles.fontFamily,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                ),
+                child: const Text('دخول المدير', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
               ),
             ),
             const SizedBox(height: 12),
@@ -195,28 +158,31 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
               onTap: _onDriverPressed,
               child: Container(
                 height: 52,
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.primary),
-                ),
+                decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.primary)),
                 alignment: Alignment.center,
-                child: Row(
+                child: const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.delivery_dining_outlined, color: AppColors.primary, size: 20),
-                    const SizedBox(width: 8),
-                    Text(
-                      DriverSession.isLoggedIn
-                          ? 'المتابعة كمندوب: ${DriverSession.current!.name}'
-                          : 'دخول المندوب',
-                      style: const TextStyle(
-                        fontFamily: AppTextStyles.fontFamily,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primary,
-                      ),
-                    ),
+                    Icon(Icons.delivery_dining_outlined, color: AppColors.primary, size: 20),
+                    SizedBox(width: 8),
+                    Text('دخول المندوب', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            GestureDetector(
+              onTap: _onStoreOrdersPressed,
+              child: Container(
+                height: 52,
+                decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.divider)),
+                alignment: Alignment.center,
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.storefront_outlined, color: AppColors.textSecondary, size: 20),
+                    SizedBox(width: 8),
+                    Text('طلبات المتجر', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
                   ],
                 ),
               ),

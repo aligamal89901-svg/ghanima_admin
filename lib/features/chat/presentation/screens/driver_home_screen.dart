@@ -13,6 +13,8 @@ import '../../../../core/services/supabase_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../auth/presentation/screens/admin_login_screen.dart';
 import 'chat_screen.dart';
+import 'driver_archive_screen.dart';
+import 'driver_login_screen.dart';
 
 class DriverHomeScreen extends StatefulWidget {
   final Driver driver;
@@ -71,6 +73,13 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     } catch (e) {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  List<Delivery> get _pending {
+    return _deliveries.where((d) {
+      final s = _orders[d.orderId]?['status'] as String?;
+      return s != 'completed' && s != 'cancelled';
+    }).toList();
   }
 
   Future<void> _advanceDelivery(Delivery delivery) async {
@@ -152,33 +161,54 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     }
   }
 
-  void _logout() {
+  Future<void> _switchNumber() async {
+    await DriverSession.logout();
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (context) => DriverLoginScreen(
+          products: widget.products,
+          orders: widget.orders,
+          settings: widget.settings,
+          offers: widget.offers,
+          drivers: widget.drivers,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _logout() async {
+    await DriverSession.logout();
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (context) => AdminLoginScreen(
+          products: widget.products,
+          orders: widget.orders,
+          settings: widget.settings,
+          offers: widget.offers,
+          drivers: widget.drivers,
+        ),
+      ),
+    );
+  }
+
+  void _confirmLeave(VoidCallback action, String title, String message) {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('خروج المندوب', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-        content: const Text('ستعود إلى شاشة دخول الإدارة.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary)),
+        title: Text(title, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+        content: Text(message, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary)),
         actions: [
           TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('تراجع', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary))),
           TextButton(
             onPressed: () {
               Navigator.of(dialogContext).pop();
-              DriverSession.logout();
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(
-                  builder: (context) => AdminLoginScreen(
-                    products: widget.products,
-                    orders: widget.orders,
-                    settings: widget.settings,
-                    offers: widget.offers,
-                    drivers: widget.drivers,
-                  ),
-                ),
-              );
+              action();
             },
-            child: const Text('خروج', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontWeight: FontWeight.w700, color: Color(0xFFD32F2F))),
+            child: const Text('تأكيد', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontWeight: FontWeight.w700, color: Color(0xFFD32F2F))),
           ),
         ],
       ),
@@ -197,6 +227,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final pending = _pending;
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -205,24 +236,53 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('طلباتي كمندوب', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+            const Text('طلباتي المعلقة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
             Text(widget.driver.name, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
           ],
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.archive_outlined, color: AppColors.primary),
+            tooltip: 'الأرشيف — الطلبات المكتملة',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (context) => DriverArchiveScreen(
+                  driver: widget.driver,
+                  products: widget.products,
+                  orders: widget.orders,
+                  settings: widget.settings,
+                  offers: widget.offers,
+                  drivers: widget.drivers,
+                ),
+              ),
+            ),
+          ),
           IconButton(icon: const Icon(Icons.refresh, color: AppColors.primary), onPressed: _load),
-          IconButton(icon: const Icon(Icons.logout, color: AppColors.textSecondary), onPressed: _logout),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert, color: AppColors.textSecondary),
+            onSelected: (value) {
+              if (value == 'switch') {
+                _confirmLeave(_switchNumber, 'تغيير الرقم', 'ستخرج من جلست الحالية وتدخل برقم آخر.');
+              } else if (value == 'logout') {
+                _confirmLeave(_logout, 'خروج المندوب', 'ستعود إلى شاشة الدخول الرئيسية.');
+              }
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(value: 'switch', child: Text('تغيير الرقم', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13))),
+              PopupMenuItem(value: 'logout', child: Text('خروج', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13))),
+            ],
+          ),
         ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : _deliveries.isEmpty
-              ? const Center(child: Text('لا توجد طلبات مكلفة لك حاليًا.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textSecondary)))
+          : pending.isEmpty
+              ? const Center(child: Text('لا توجد طلبات معلقة حاليًا.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textSecondary)))
               : ListView.separated(
                   padding: const EdgeInsets.all(16),
-                  itemCount: _deliveries.length,
+                  itemCount: pending.length,
                   separatorBuilder: (context, index) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) => _card(_deliveries[index]),
+                  itemBuilder: (context, index) => _card(pending[index]),
                 ),
     );
   }

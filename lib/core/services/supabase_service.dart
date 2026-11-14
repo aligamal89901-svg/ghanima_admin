@@ -61,6 +61,9 @@ class SupabaseService {
   static Future<void> updateOrderStatus(String id, String status) async {
     await client.from('orders').update({'status': status}).eq('id', id);
   }
+  static Future<void> deleteOrderPermanent(String id) async {
+    await client.from('orders').delete().eq('id', id);
+  }
 
   // ===== Drivers =====
   static Future<List<Map<String, dynamic>>> fetchDrivers() async {
@@ -78,6 +81,19 @@ class SupabaseService {
   static Future<void> insertDriver(Map<String, dynamic> driver) async { await client.from('drivers').insert(driver); }
   static Future<void> updateDriver(String id, Map<String, dynamic> driver) async { await client.from('drivers').update(driver).eq('id', id); }
   static Future<void> deleteDriver(String id) async { await client.from('drivers').delete().eq('id', id); }
+  static Future<void> setDriverPassword(String id, String password) async {
+    await client.from('drivers').update({'password': password}).eq('id', id);
+  }
+
+  // ===== Store pickup security =====
+  static Future<String?> fetchStorePickupCode() async {
+    final response = await client.from('store_security').select().eq('id', 'main').maybeSingle();
+    if (response == null) return null;
+    return response['pickup_code'] as String?;
+  }
+  static Future<void> saveStorePickupCode(String code) async {
+    await client.from('store_security').upsert({'id': 'main', 'pickup_code': code});
+  }
 
   // ===== Deliveries =====
   static Future<List<Map<String, dynamic>>> fetchDeliveriesForDriver(String driverId) async {

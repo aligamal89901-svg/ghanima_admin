@@ -5,8 +5,10 @@ import '../../../../core/controllers/offers_controller.dart';
 import '../../../../core/controllers/orders_controller.dart';
 import '../../../../core/controllers/products_controller.dart';
 import '../../../../core/controllers/settings_controller.dart';
-import '../../../../core/models/order_model.dart';
+import '../../../../core/services/supabase_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../auth/presentation/screens/admin_login_screen.dart';
+import '../../../drivers/presentation/screens/admin_drivers_screen.dart';
 import '../../../offers/presentation/screens/admin_offers_screen.dart';
 import '../../../products/presentation/screens/admin_products_screen.dart';
 import '../../../settings/presentation/screens/admin_settings_screen.dart';
@@ -27,261 +29,31 @@ class AdminOrdersScreen extends StatelessWidget {
     required this.drivers,
   });
 
-  String _dateLabel(DateTime date) {
-    final hour = date.hour.toString().padLeft(2, '0');
-    final minute = date.minute.toString().padLeft(2, '0');
-    return '${date.day}/${date.month}/${date.year} · $hour:$minute';
-  }
-
-  String _nextLabel(OrderModel order) {
-    switch (order.status) {
-      case OrderStatus.received:
-        return orderStatusLabel(OrderStatus.reviewing);
-      case OrderStatus.reviewing:
-        return orderStatusLabel(OrderStatus.preparing);
-      case OrderStatus.preparing:
-        return orderStatusLabel(OrderStatus.ready);
-      case OrderStatus.ready:
-        return orderStatusLabel(OrderStatus.completed);
-      case OrderStatus.completed:
-      case OrderStatus.cancelled:
-        return '';
+  Future<void> _openPickupCodeDialog(BuildContext context) async {
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => const _PickupCodeDialog(),
+    );
+    if (saved != null && context.mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('تم حفظ رمز استلام المتجر.')),
+        );
     }
   }
 
-  void _openDetails(BuildContext context, OrderModel order) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (sheetContext) => Container(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            Center(
-              child: Container(
-                width: 44,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.divider,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'تفاصيل الطلب ${order.id}',
-              style: const TextStyle(
-                fontFamily: AppTextStyles.fontFamily,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 12),
-            if (order.customerName != null ||
-                order.customerPhone != null ||
-                order.pickupLabel != null ||
-                order.isDelivery) ...[
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: AppColors.primary.withValues(alpha: 0.25),
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    if (order.customerName != null)
-                      _infoRow('العميل', order.customerName!),
-                    if (order.customerName != null && order.customerPhone != null)
-                      const Divider(height: 16),
-                    if (order.customerPhone != null)
-                      _infoRow('الجوال', order.customerPhone!, ltr: true),
-                    if (order.customerPhone != null && order.pickupLabel != null)
-                      const Divider(height: 16),
-                    if (order.pickupLabel != null)
-                      _infoRow('فترة الاستلام', order.pickupLabel!),
-                    if (order.isDelivery) ...[
-                      const Divider(height: 16),
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF2E9E63).withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: const Color(0xFF2E9E63).withValues(alpha: 0.3),
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                const Icon(Icons.delivery_dining, size: 18, color: Color(0xFF2E9E63)),
-                                const SizedBox(width: 6),
-                                const Text(
-                                  'طلب توصيل',
-                                  style: TextStyle(
-                                    fontFamily: AppTextStyles.fontFamily,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF2E9E63),
-                                  ),
-                                ),
-                                const Spacer(),
-                                if (order.deliveryFee != null)
-                                  Text(
-                                    '+${order.deliveryFee!.toStringAsFixed(0)} ر.ي',
-                                    style: const TextStyle(
-                                      fontFamily: AppTextStyles.fontFamily,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF2E9E63),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                            if (order.driverName != null) ...[
-                              const SizedBox(height: 6),
-                              Text(
-                                'المندوب: ${order.driverName}',
-                                style: const TextStyle(
-                                  fontFamily: AppTextStyles.fontFamily,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                            ],
-                            if (order.customAddress != null && order.customAddress!.isNotEmpty) ...[
-                              const SizedBox(height: 4),
-                              Text(
-                                'العنوان: ${order.customAddress}',
-                                style: const TextStyle(
-                                  fontFamily: AppTextStyles.fontFamily,
-                                  fontSize: 11,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ],
-                            if (order.latitude != null && order.longitude != null) ...[
-                              const SizedBox(height: 4),
-                              Text(
-                                'الموقع: ${order.latitude!.toStringAsFixed(5)}, ${order.longitude!.toStringAsFixed(5)}',
-                                style: const TextStyle(
-                                  fontFamily: AppTextStyles.fontFamily,
-                                  fontSize: 10,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
-                    if (order.note != null && order.note!.isNotEmpty) ...[
-                      const Divider(height: 16),
-                      _infoRow('ملاحظة', order.note!),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-            ],
-            for (final item in order.items)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '${item.product.name} × ${item.quantity}',
-                        style: const TextStyle(
-                          fontFamily: AppTextStyles.fontFamily,
-                          fontSize: 13,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      '${(item.product.price * item.quantity).toStringAsFixed(2)} ${AppConstants.currency}',
-                      style: const TextStyle(
-                        fontFamily: AppTextStyles.fontFamily,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            const Divider(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'الإجمالي',
-                  style: TextStyle(
-                    fontFamily: AppTextStyles.fontFamily,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                Text(
-                  '${order.total.toStringAsFixed(2)} ${AppConstants.currency}',
-                  style: const TextStyle(
-                    fontFamily: AppTextStyles.fontFamily,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ],
-            ),
-          ],
+  void _logout(BuildContext context) {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (context) => AdminLoginScreen(
+          products: products,
+          orders: orders,
+          settings: settings,
+          offers: offers,
+          drivers: drivers,
         ),
       ),
-    );
-  }
-
-  Widget _infoRow(String label, String value, {bool ltr = false}) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontFamily: AppTextStyles.fontFamily,
-            fontSize: 12,
-            color: AppColors.textSecondary,
-          ),
-        ),
-        Flexible(
-          child: Padding(
-            padding: const EdgeInsetsDirectional.only(start: 12),
-            child: Text(
-              value,
-              textDirection: ltr ? TextDirection.ltr : TextDirection.rtl,
-              textAlign: TextAlign.end,
-              style: const TextStyle(
-                fontFamily: AppTextStyles.fontFamily,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 
@@ -293,23 +65,65 @@ class AdminOrdersScreen extends StatelessWidget {
         backgroundColor: AppColors.surface,
         elevation: 0,
         title: const Text(
-          'طلبات الاستلام',
-          style: TextStyle(
-            fontFamily: AppTextStyles.fontFamily,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
+          'لوحة الإدارة',
+          style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_outlined, color: AppColors.primary),
-            tooltip: 'تحديث',
-            onPressed: () => orders.refresh(),
+            icon: const Icon(Icons.logout, color: AppColors.textSecondary),
+            tooltip: 'خروج',
+            onPressed: () => _logout(context),
           ),
-          IconButton(
-            icon: const Icon(Icons.local_offer_outlined, color: AppColors.primary),
-            onPressed: () => Navigator.of(context).push(
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [AppColors.primary, AppColors.primaryDark],
+                begin: AlignmentDirectional.topStart,
+                end: AlignmentDirectional.bottomEnd,
+              ),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  AppConstants.storeName,
+                  style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 20, fontWeight: FontWeight.w700, color: Colors.white),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'إدارة المتجر فقط — الطلبات تُدار من دخول المندوب أو طلبات المتجر.',
+                  style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, color: Colors.white.withValues(alpha: 0.85), height: 1.5),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          _MenuTile(
+            icon: Icons.inventory_2_outlined,
+            label: 'المنتجات والأصناف',
+            note: 'إضافة وتعديل وحذف',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (context) => AdminProductsScreen(
+                  products: products,
+                  orders: orders,
+                  settings: settings,
+                ),
+              ),
+            ),
+          ),
+          _MenuTile(
+            icon: Icons.local_offer_outlined,
+            label: 'العروض',
+            note: 'إضافة وتعديل وحذف',
+            onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (context) => AdminOffersScreen(
                   products: products,
@@ -320,21 +134,21 @@ class AdminOrdersScreen extends StatelessWidget {
               ),
             ),
           ),
-          IconButton(
-            icon: const Icon(Icons.inventory_2_outlined, color: AppColors.primary),
-            onPressed: () => Navigator.of(context).push(
+          _MenuTile(
+            icon: Icons.delivery_dining_outlined,
+            label: 'المندوبين',
+            note: 'إضافة وتعديل وحذف المندوبين',
+            onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (context) => AdminProductsScreen(
-                  products: products,
-                  orders: orders,
-                  settings: settings,
-                ),
+                builder: (context) => AdminDriversScreen(drivers: drivers),
               ),
             ),
           ),
-          IconButton(
-            icon: const Icon(Icons.settings_outlined, color: AppColors.primary),
-            onPressed: () => Navigator.of(context).push(
+          _MenuTile(
+            icon: Icons.settings_outlined,
+            label: 'إعدادات المتجر',
+            note: 'الاسم والشعار والمعلومات',
+            onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (context) => AdminSettingsScreen(
                   products: products,
@@ -344,173 +158,187 @@ class AdminOrdersScreen extends StatelessWidget {
               ),
             ),
           ),
+          _MenuTile(
+            icon: Icons.lock_outline,
+            label: 'رمز استلام المتجر',
+            note: 'يُستخدم لدخول صفحة طلبات المتجر',
+            onTap: () => _openPickupCodeDialog(context),
+          ),
         ],
-      ),
-      body: ListenableBuilder(
-        listenable: orders,
-        builder: (context, child) {
-          final pickupOrders = orders.items.where((o) => !o.isDelivery).toList();
-          if (pickupOrders.isEmpty) {
-            return const Center(
-              child: Text(
-                'لا توجد طلبات استلام واردة.\nطلبات التوصيل تظهر عند المندوب المخصص.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: AppTextStyles.fontFamily,
-                  fontSize: 14,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            );
-          }
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: pickupOrders.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 12),
-            itemBuilder: (context, index) => _buildCard(context, pickupOrders[index]),
-          );
-        },
       ),
     );
   }
+}
 
-  Widget _buildCard(BuildContext context, OrderModel order) {
-    final statusColor = orderStatusColor(order.status);
+class _MenuTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String? note;
+  final VoidCallback? onTap;
+
+  const _MenuTile({required this.icon, required this.label, this.note, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => _openDetails(context, order),
+      onTap: onTap,
       child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(color: AppColors.divider),
         ),
-        child: Column(
+        child: Row(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    order.customerName ?? order.id,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: AppTextStyles.fontFamily,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    orderStatusLabel(order.status),
-                    style: TextStyle(
-                      fontFamily: AppTextStyles.fontFamily,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: statusColor,
-                    ),
-                  ),
-                ),
-              ],
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: 18, color: AppColors.primary),
             ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Text(
-                  _dateLabel(order.createdAt),
-                  style: const TextStyle(
-                    fontFamily: AppTextStyles.fontFamily,
-                    fontSize: 11,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  '• ${order.itemCount} صنف',
-                  style: const TextStyle(
-                    fontFamily: AppTextStyles.fontFamily,
-                    fontSize: 11,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  '${order.total.toStringAsFixed(2)} ${AppConstants.currency}',
-                  style: const TextStyle(
-                    fontFamily: AppTextStyles.fontFamily,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ],
-            ),
-            if (order.advanceable || order.cancellable) ...[
-              const SizedBox(height: 10),
-              Row(
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (order.advanceable)
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: () => orders.advance(order),
-                        child: Container(
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            'التالي: ${_nextLabel(order)}',
-                            style: const TextStyle(
-                              fontFamily: AppTextStyles.fontFamily,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (order.advanceable && order.cancellable)
-                    const SizedBox(width: 8),
-                  if (order.cancellable)
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: () => orders.cancel(order),
-                        child: Container(
-                          height: 40,
-                          decoration: BoxDecoration(
-                            border: Border.all(color: const Color(0xFFD32F2F)),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          alignment: Alignment.center,
-                          child: const Text(
-                            'إلغاء',
-                            style: TextStyle(
-                              fontFamily: AppTextStyles.fontFamily,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFFD32F2F),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+                  Text(label, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                  if (note != null) ...[
+                    const SizedBox(height: 2),
+                    Text(note!, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
+                  ],
                 ],
               ),
-            ],
+            ),
+            const Icon(Icons.chevron_left, size: 18, color: AppColors.textSecondary),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _PickupCodeDialog extends StatefulWidget {
+  const _PickupCodeDialog();
+
+  @override
+  State<_PickupCodeDialog> createState() => _PickupCodeDialogState();
+}
+
+class _PickupCodeDialogState extends State<_PickupCodeDialog> {
+  final TextEditingController _controller = TextEditingController();
+  bool _loading = true;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final code = await SupabaseService.fetchStorePickupCode();
+      if (!mounted) return;
+      setState(() {
+        _controller.text = code ?? '';
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'تعذر جلب الرمز الحالي.';
+      });
+    }
+  }
+
+  Future<void> _save() async {
+    final code = _controller.text.trim();
+    if (code.length < 4) {
+      setState(() => _error = 'الرمز 4 أحرف على الأقل.');
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await SupabaseService.saveStorePickupCode(code);
+      if (!mounted) return;
+      Navigator.of(context).pop(code);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = 'فشل الحفظ، حاول مجددًا.';
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: const Text('رمز استلام المتجر', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+      content: _loading
+          ? const SizedBox(height: 60, child: Center(child: CircularProgressIndicator()))
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'هذا الرمز يُطلب عند فتح "طلبات المتجر" من شاشة الدخول. احفظه لدى موظفي الاستلام فقط.',
+                  style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, color: AppColors.textSecondary, height: 1.6),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _controller,
+                  textAlign: TextAlign.center,
+                  decoration: InputDecoration(
+                    hintText: 'الرمز الجديد',
+                    hintStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
+                    filled: true,
+                    fillColor: AppColors.background,
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: _error != null ? const Color(0xFFD32F2F) : AppColors.divider),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: AppColors.primary),
+                    ),
+                  ),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 8),
+                  Text(_error!, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFFD32F2F))),
+                ],
+              ],
+            ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('إلغاء', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary)),
+        ),
+        TextButton(
+          onPressed: _saving || _loading ? null : _save,
+          child: _saving
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Text('حفظ', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontWeight: FontWeight.w700, color: AppColors.primary)),
+        ),
+      ],
     );
   }
 }

@@ -4,10 +4,13 @@ import 'core/controllers/offers_controller.dart';
 import 'core/controllers/orders_controller.dart';
 import 'core/controllers/products_controller.dart';
 import 'core/controllers/settings_controller.dart';
-import 'core/controllers/drivers_controller.dart'; // تمت الإضافة
+import 'core/controllers/drivers_controller.dart';
+import 'core/models/driver_model.dart';
+import 'core/services/driver_session.dart';
 import 'core/services/supabase_service.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/screens/admin_login_screen.dart';
+import 'features/chat/presentation/screens/driver_home_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,7 +25,7 @@ class AdminApp extends StatefulWidget {
   final OrdersController orders = OrdersController();
   final SettingsController settings = SettingsController();
   final OffersController offers = OffersController();
-  final DriversController drivers = DriversController(); // تمت الإضافة
+  final DriversController drivers = DriversController();
 
   @override
   State<AdminApp> createState() => _AdminAppState();
@@ -31,6 +34,7 @@ class AdminApp extends StatefulWidget {
 class _AdminAppState extends State<AdminApp> {
   bool _ready = false;
   String? _error;
+  Driver? _savedDriver;
 
   @override
   void initState() {
@@ -45,8 +49,9 @@ class _AdminAppState extends State<AdminApp> {
         widget.orders.load(),
         widget.settings.load(),
         widget.offers.load(),
-        widget.drivers.load(), // تمت الإضافة
+        widget.drivers.load(),
       ]);
+      _savedDriver = await DriverSession.restore();
       if (mounted) {
         setState(() => _ready = true);
       }
@@ -64,13 +69,22 @@ class _AdminAppState extends State<AdminApp> {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       home: _ready
-          ? AdminLoginScreen(
-              products: widget.products,
-              orders: widget.orders,
-              settings: widget.settings,
-              offers: widget.offers,
-              drivers: widget.drivers, // تمت الإضافة
-            )
+          ? (_savedDriver != null
+              ? DriverHomeScreen(
+                  driver: _savedDriver!,
+                  products: widget.products,
+                  orders: widget.orders,
+                  settings: widget.settings,
+                  offers: widget.offers,
+                  drivers: widget.drivers,
+                )
+              : AdminLoginScreen(
+                  products: widget.products,
+                  orders: widget.orders,
+                  settings: widget.settings,
+                  offers: widget.offers,
+                  drivers: widget.drivers,
+                ))
           : _error != null
               ? Scaffold(
                   body: Center(
