@@ -12,6 +12,7 @@ import '../../../drivers/presentation/screens/admin_drivers_screen.dart';
 import '../../../offers/presentation/screens/admin_offers_screen.dart';
 import '../../../products/presentation/screens/admin_products_screen.dart';
 import '../../../settings/presentation/screens/admin_settings_screen.dart';
+import '../../../supports/presentation/screens/admin_support_screen.dart';
 
 class AdminOrdersScreen extends StatelessWidget {
   final ProductsController products;
@@ -141,6 +142,16 @@ class AdminOrdersScreen extends StatelessWidget {
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (context) => AdminDriversScreen(drivers: drivers),
+              ),
+            ),
+          ),
+          _MenuTile(
+            icon: Icons.support_agent,
+            label: 'الدعم والشكاوى',
+            note: 'استقبال رسائل العملاء والرد عليها',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (context) => AdminSupportScreen(),
               ),
             ),
           ),
