@@ -1,4 +1,9 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
+import 'core/services/notification_service.dart';
+import 'core/services/push_service.dart';
 import 'core/app_constants.dart';
 import 'core/controllers/offers_controller.dart';
 import 'core/controllers/orders_controller.dart';
@@ -14,6 +19,16 @@ import 'features/chat/presentation/screens/driver_home_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
+  await NotificationService.instance.init();
+  await NotificationService.instance.requestPermission();
+  final pushPrefs = await SharedPreferences.getInstance();
+  final driverId = pushPrefs.getString('driver_id');
+  await PushService.register(app: 'admin', role: driverId != null ? 'driver' : 'store', driverId: driverId);
+  FirebaseMessaging.onMessage.listen((m) {
+    final n = m.notification;
+    if (n != null) NotificationService.instance.show(n.title ?? '', n.body ?? '');
+  });
   await SupabaseService.initialize();
   runApp(AdminApp());
 }

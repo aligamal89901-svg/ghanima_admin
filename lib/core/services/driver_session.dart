@@ -1,4 +1,5 @@
 import 'package:shared_preferences/shared_preferences.dart';
+import 'push_service.dart';
 import '../models/driver_model.dart';
 
 class DriverSession {
@@ -14,6 +15,7 @@ class DriverSession {
     await prefs.setString('driver_phone', driver.phone);
     await prefs.setString('driver_vehicle', driver.vehicleType);
     await prefs.setString('driver_photo', driver.photoUrl ?? '');
+    await PushService.register(app: 'admin', role: 'driver', driverId: driver.id);
     await prefs.setDouble('driver_fee', driver.deliveryFee);
     await prefs.setDouble('driver_min', driver.minOrder);
     await prefs.setInt('driver_time', driver.avgTimeMinutes);
