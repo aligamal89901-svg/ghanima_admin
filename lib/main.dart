@@ -77,11 +77,14 @@ void main() async {
       .subscribe();
 
   runApp(
-    Overlay(
-      initialEntries: [
-        OverlayEntry(builder: (_) => AdminApp()),
-        OverlayEntry(builder: (_) => const AdminToolsOverlay()),
-      ],
+    Directionality(
+      textDirection: TextDirection.rtl,
+      child: Overlay(
+        initialEntries: [
+          OverlayEntry(builder: (_) => AdminApp()),
+          OverlayEntry(builder: (_) => const AdminToolsOverlay()),
+        ],
+      ),
     ),
   );
 }
