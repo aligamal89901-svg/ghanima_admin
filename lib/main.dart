@@ -137,11 +137,13 @@ class _AdminAppState extends State<AdminApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       navigatorKey: AdminBridge.navKey,
-      locale: const Locale('ar'),
-      supportedLocales: const [Locale('ar'), Locale('en')],
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
+      builder: (context, child) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: child ?? const SizedBox.shrink(),
+      ),
       home: _ready
           ? (_savedDriver != null
               ? DriverHomeScreen(
