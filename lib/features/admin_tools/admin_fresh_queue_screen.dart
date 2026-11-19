@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../core/theme/app_theme.dart';
+import 'admin_ui.dart';
 
 class AdminFreshQueueScreen extends StatefulWidget {
   const AdminFreshQueueScreen({super.key});
@@ -23,7 +25,6 @@ class _AdminFreshQueueScreenState extends State<AdminFreshQueueScreen> {
   }
 
   Future<void> _shoot(Map<String, dynamic> req) async {
-    final messenger = ScaffoldMessenger.of(context);
     final picked = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 75);
     if (picked == null) return;
     setState(() => _busy = true);
@@ -33,7 +34,7 @@ class _AdminFreshQueueScreenState extends State<AdminFreshQueueScreen> {
     final url = _c.storage.from('store-images').getPublicUrl(path);
     await _c.from('fresh_requests').update({'status': 'done', 'image_url': url}).eq('id', req['id'] as String);
     if (mounted) {
-      messenger.showSnackBar(const SnackBar(content: Text('✅ أُرسلت الصورة للعميل')));
+      AdminUi.toast(context, 'أُرسلت الصورة للعميل');
       setState(() => _busy = false);
       _load();
     }
@@ -41,20 +42,36 @@ class _AdminFreshQueueScreenState extends State<AdminFreshQueueScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('🍅 صور الطازج')),
+    return AdminUi.scaffold(
+      title: 'صور الطازج',
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(child: CircularProgressIndicator(color: AppColors.primary))
           : _rows.isEmpty
-              ? const Center(child: Text('لا طلبات صور معلقة'))
-              : ListView.builder(padding: const EdgeInsets.all(14), itemCount: _rows.length, itemBuilder: (c, i) {
+              ? AdminUi.empty(Icons.photo_camera_outlined, 'لا طلبات صور معلقة', 'طلبات العملاء لصور الجودة ستظهر هنا')
+              : ListView.builder(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100), itemCount: _rows.length, itemBuilder: (c, i) {
                   final r = _rows[i];
-                  return Card(margin: const EdgeInsets.only(bottom: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)), child: ListTile(
-                    leading: const Icon(Icons.photo_camera_rounded, size: 30),
-                    title: Text(r['product_name'] as String, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: const Text('العميل ينتظر صورة الجودة اليوم'),
-                    trailing: FilledButton.tonal(onPressed: _busy ? null : () => _shoot(r), child: const Text('صوّر الآن')),
-                  ));
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: AdminUi.card(
+                      child: Row(children: [
+                        AdminUi.iconTile(Icons.photo_camera_rounded),
+                        const SizedBox(width: 12),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(r['product_name'] as String, style: AdminUi.title),
+                          const SizedBox(height: 2),
+                          Text('العميل ينتظر صورة الجودة اليوم', style: AdminUi.sub),
+                        ])),
+                        GestureDetector(
+                          onTap: _busy ? null : () => _shoot(r),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                            decoration: BoxDecoration(gradient: LinearGradient(colors: [AppColors.primary, AppColors.primaryDark]), borderRadius: BorderRadius.circular(10)),
+                            child: Text('صوّر الآن', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
+                          ),
+                        ),
+                      ]),
+                    ),
+                  );
                 }),
     );
   }

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/app_constants.dart';
 import '../../../../core/controllers/drivers_controller.dart';
 import '../../../../core/controllers/offers_controller.dart';
@@ -8,6 +9,7 @@ import '../../../../core/controllers/products_controller.dart';
 import '../../../../core/controllers/settings_controller.dart';
 import '../../../../core/models/order_model.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../admin_tools/admin_ui.dart';
 
 class StoreOrdersScreen extends StatefulWidget {
   final ProductsController products;
@@ -31,6 +33,12 @@ class StoreOrdersScreen extends StatefulWidget {
 
 class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
   Timer? _poll;
+  final _c = Supabase.instance.client;
+  final Map<String, List<Map<String, dynamic>>> _rawItems = {};
+  final Map<String, Map<String, int>> _avail = {};
+  final Map<String, String> _pay = {};
+  final Set<String> _prepOpen = {};
+  bool _busy = false;
 
   @override
   void initState() {
@@ -43,6 +51,72 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
   void dispose() {
     _poll?.cancel();
     super.dispose();
+  }
+
+  Future<void> _ensureRaw(OrderModel order) async {
+    if (_rawItems.containsKey(order.id)) return;
+    try {
+      final r = await _c.from('order_items').select().eq('order_id', order.id);
+      final rows = List<Map<String, dynamic>>.from(r);
+      setState(() {
+        _rawItems[order.id] = rows;
+        _avail[order.id] = {for (final x in rows) x['id'] as String: ((x['available_qty'] ?? x['quantity']) as num).toInt()};
+        _pay[order.id] = 'cash';
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _saveAvailability(OrderModel order) async {
+    final rows = _rawItems[order.id] ?? [];
+    final avail = _avail[order.id] ?? {};
+    for (final x in rows) {
+      final q = avail[x['id'] as String] ?? 0;
+      final orig = (x['quantity'] as num).toInt();
+      await _c.from('order_items').update({'available_qty': q, 'item_status': q == 0 ? 'missing' : (q < orig ? 'partial' : 'available')}).eq('id', x['id'] as String);
+    }
+    if (mounted) AdminUi.toast(context, 'حُدّثت الكميات — وصلت للعميل لحظياً');
+  }
+
+  Future<void> _complete(OrderModel order) async {
+    setState(() => _busy = true);
+    final rows = _rawItems[order.id] ?? [];
+    final avail = _avail[order.id] ?? {};
+    double total = 0;
+    final invItems = <Map<String, dynamic>>[];
+    for (final x in rows) {
+      final q = avail[x['id'] as String] ?? 0;
+      final price = (x['product_price'] as num).toDouble();
+      final line = price * q;
+      total += line;
+      final orig = (x['quantity'] as num).toInt();
+      await _c.from('order_items').update({'available_qty': q, 'item_status': q == 0 ? 'missing' : (q < orig ? 'partial' : 'available')}).eq('id', x['id'] as String);
+      if (q > 0) invItems.add({'name': x['product_name'], 'qty': q, 'line_total': line});
+    }
+    final pay = _pay[order.id] ?? 'cash';
+    final now = DateTime.now();
+    final cust = await _c.from('orders').select('customer_device_id').eq('id', order.id).maybeSingle();
+    await _c.from('orders').update({'status': 'completed', 'total': total, 'payment_method': pay, 'updated_at': now.toIso8601String()}).eq('id', order.id);
+    await _c.from('invoices').upsert({
+      'id': 'INV-${order.id}',
+      'order_id': order.id,
+      'device_id': cust?['customer_device_id'],
+      'payment_method': pay,
+      'payload': {
+        'store_name': AppConstants.storeName,
+        'date': '${now.year}/${now.month}/${now.day} ${now.hour}:${now.minute.toString().padLeft(2, '0')}',
+        'customer': order.customerName ?? '',
+        'items': invItems,
+        'total': total,
+      },
+    });
+    if (pay == 'credit' && cust?['customer_device_id'] != null) {
+      await _c.from('credit_entries').insert({'device_id': cust!['customer_device_id'], 'order_id': order.id, 'amount': total, 'kind': 'charge', 'note': 'فاتورة ${order.id}'});
+    }
+    widget.orders.refresh();
+    if (mounted) {
+      AdminUi.toast(context, 'اكتمل التجهيز وأُرسلت الفاتورة النهائية للعميل');
+      setState(() { _busy = false; _prepOpen.remove(order.id); });
+    }
   }
 
   String _dateLabel(DateTime date) {
@@ -62,88 +136,6 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
     }
   }
 
-  void _openDetails(BuildContext context, OrderModel order) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (sheetContext) => Container(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            Center(
-              child: Container(
-                width: 44,
-                height: 4,
-                decoration: BoxDecoration(color: AppColors.divider, borderRadius: BorderRadius.circular(2)),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text('تفاصيل الطلب ${order.id}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-            const SizedBox(height: 12),
-            if (order.customerName != null) _infoRow('العميل', order.customerName!),
-            if (order.customerPhone != null) ...[
-              const Divider(height: 16),
-              _infoRow('الجوال', order.customerPhone!, ltr: true),
-            ],
-            if (order.pickupLabel != null) ...[
-              const Divider(height: 16),
-              _infoRow('فترة الاستلام', order.pickupLabel!),
-            ],
-            if (order.note != null && order.note!.isNotEmpty) ...[
-              const Divider(height: 16),
-              _infoRow('ملاحظة', order.note!),
-            ],
-            const SizedBox(height: 12),
-            for (final item in order.items)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  children: [
-                    Expanded(child: Text('${item.product.name} × ${item.quantity}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textPrimary))),
-                    Text('${(item.product.price * item.quantity).toStringAsFixed(2)} ${AppConstants.currency}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
-                  ],
-                ),
-              ),
-            const Divider(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('الإجمالي', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-                Text('${order.total.toStringAsFixed(2)} ${AppConstants.currency}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.primary)),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _infoRow(String label, String value, {bool ltr = false}) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(label, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, color: AppColors.textSecondary)),
-        Flexible(
-          child: Padding(
-            padding: const EdgeInsetsDirectional.only(start: 12),
-            child: Text(
-              value,
-              textDirection: ltr ? TextDirection.ltr : TextDirection.rtl,
-              textAlign: TextAlign.end,
-              style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -161,9 +153,7 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
         builder: (context, child) {
           final pickupOrders = widget.orders.items.where((o) => !o.isDelivery).toList();
           if (pickupOrders.isEmpty) {
-            return const Center(
-              child: Text('لا توجد طلبات استلام واردة.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textSecondary)),
-            );
+            return AdminUi.empty(Icons.inbox_outlined, 'لا طلبات استلام واردة', 'ستظهر الطلبات هنا لحظة وصولها');
           }
           return ListView.separated(
             padding: const EdgeInsets.all(16),
@@ -178,70 +168,113 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
 
   Widget _buildCard(BuildContext context, OrderModel order) {
     final statusColor = orderStatusColor(order.status);
-    return GestureDetector(
-      onTap: () => _openDetails(context, order),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.divider)),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(order.customerName ?? order.id, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: statusColor.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
-                  child: Text(orderStatusLabel(order.status), style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, fontWeight: FontWeight.w700, color: statusColor)),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Text(_dateLabel(order.createdAt), style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
-                const SizedBox(width: 6),
-                Text('• ${order.itemCount} صنف', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
-                const Spacer(),
-                Text('${order.total.toStringAsFixed(2)} ${AppConstants.currency}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.primary)),
-              ],
-            ),
-            if (order.advanceable || order.cancellable) ...[
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  if (order.advanceable)
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: () => widget.orders.advance(order),
-                        child: Container(
-                          height: 40,
-                          decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(10)),
-                          alignment: Alignment.center,
-                          child: Text('التالي: ${_nextLabel(order)}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
-                        ),
-                      ),
-                    ),
-                  if (order.advanceable && order.cancellable) const SizedBox(width: 8),
-                  if (order.cancellable)
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: () => widget.orders.cancel(order),
-                        child: Container(
-                          height: 40,
-                          decoration: BoxDecoration(border: Border.all(color: const Color(0xFFD32F2F)), borderRadius: BorderRadius.circular(10)),
-                          alignment: Alignment.center,
-                          child: const Text('إلغاء', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFD32F2F))),
-                        ),
-                      ),
-                    ),
-                ],
+    final prepOpen = _prepOpen.contains(order.id);
+    final rows = _rawItems[order.id] ?? [];
+    final avail = _avail[order.id] ?? {};
+    final canPrep = order.status != OrderStatus.completed && order.status != OrderStatus.cancelled;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.divider)),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(order.customerName ?? order.id, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary))),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(color: statusColor.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
+                child: Text(orderStatusLabel(order.status), style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, fontWeight: FontWeight.w700, color: statusColor)),
               ),
             ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Text(_dateLabel(order.createdAt), style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
+              const SizedBox(width: 6),
+              Text('• ${order.itemCount} صنف', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
+              const Spacer(),
+              Text('${order.total.toStringAsFixed(2)} ${AppConstants.currency}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.primary)),
+            ],
+          ),
+          if (canPrep) ...[
+            const SizedBox(height: 10),
+            AdminUi.ghostButton(label: prepOpen ? 'إغلاق لوحة التجهيز' : 'لوحة التجهيز والفاتورة', onTap: () async {
+              await _ensureRaw(order);
+              setState(() => prepOpen ? _prepOpen.remove(order.id) : _prepOpen.add(order.id));
+            }),
           ],
-        ),
+          if (prepOpen && rows.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            for (final x in rows)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: AdminUi.card(
+                  tint: AppColors.background,
+                  child: Row(children: [
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(x['product_name'] as String, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                      const SizedBox(height: 3),
+                      Text('طلب العميل: ${x['quantity']}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
+                    ])),
+                    IconButton(icon: const Icon(Icons.remove_circle_outline_rounded, size: 22), color: AppColors.textSecondary, onPressed: () => setState(() => avail[x['id'] as String] = ((avail[x['id'] as String] ?? 0) - 1).clamp(0, 999))),
+                    Text('${avail[x['id'] as String] ?? 0}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 15, fontWeight: FontWeight.w900, color: AppColors.primary)),
+                    IconButton(icon: const Icon(Icons.add_circle_outline_rounded, size: 22), color: AppColors.primary, onPressed: () => setState(() => avail[x['id'] as String] = ((avail[x['id'] as String] ?? 0) + 1).clamp(0, 999))),
+                  ]),
+                ),
+              ),
+            const SizedBox(height: 6),
+            Row(children: [
+              Expanded(child: AdminUi.ghostButton(label: 'حفظ التحديثات للعميل', onTap: () => _saveAvailability(order))),
+            ]),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              initialValue: _pay[order.id] ?? 'cash',
+              decoration: const InputDecoration(labelText: 'طريقة الدفع', isDense: true),
+              items: const [
+                DropdownMenuItem(value: 'cash', child: Text('نقداً عند الاستلام')),
+                DropdownMenuItem(value: 'deposit', child: Text('إيداع بنكي')),
+                DropdownMenuItem(value: 'credit', child: Text('على الحساب (آجل موثق)')),
+              ],
+              onChanged: (v) => setState(() => _pay[order.id] = v ?? 'cash'),
+            ),
+            const SizedBox(height: 10),
+            AdminUi.primaryButton(label: 'اكتمل التجهيز — إصدار الفاتورة النهائية', icon: Icons.receipt_long_rounded, busy: _busy, onTap: () => _complete(order)),
+          ],
+          if (order.advanceable || order.cancellable) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                if (order.advanceable)
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => widget.orders.advance(order),
+                      child: Container(
+                        height: 40,
+                        decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(10)),
+                        alignment: Alignment.center,
+                        child: Text('التالي: ${_nextLabel(order)}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
+                      ),
+                    ),
+                  ),
+                if (order.advanceable && order.cancellable) const SizedBox(width: 8),
+                if (order.cancellable)
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => widget.orders.cancel(order),
+                      child: Container(
+                        height: 40,
+                        decoration: BoxDecoration(border: Border.all(color: const Color(0xFFD32F2F)), borderRadius: BorderRadius.circular(10)),
+                        alignment: Alignment.center,
+                        child: const Text('إلغاء', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFD32F2F))),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }

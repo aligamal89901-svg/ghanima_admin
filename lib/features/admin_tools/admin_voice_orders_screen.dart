@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../core/theme/app_theme.dart';
+import 'admin_ui.dart';
 
 class AdminVoiceOrdersScreen extends StatefulWidget {
   const AdminVoiceOrdersScreen({super.key});
@@ -48,7 +50,7 @@ class _AdminVoiceOrdersScreenState extends State<AdminVoiceOrdersScreen> {
       await _player.play();
       setState(() => _playingId = id);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر التشغيل: $e')));
+      if (mounted) AdminUi.toast(context, 'تعذر التشغيل: $e');
     }
   }
 
@@ -69,17 +71,22 @@ class _AdminVoiceOrdersScreenState extends State<AdminVoiceOrdersScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(builder: (c, setS) => AlertDialog(
-        title: const Text('🛒 جهز الطلب نيابة عن العميل'),
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('جهز الطلب نيابة عن العميل', style: AdminUi.title),
         content: SizedBox(width: double.maxFinite, height: 420, child: Column(children: [
-          TextField(controller: search, decoration: const InputDecoration(hintText: 'ابحث عن منتج...', prefixIcon: Icon(Icons.search)), onChanged: (v) => setS(() => results = _products.where((p) => (p['name'] as String).contains(v)).take(15).toList())),
+          TextField(controller: search, style: AdminUi.body, decoration: InputDecoration(hintText: 'ابحث عن منتج...', hintStyle: AdminUi.sub, prefixIcon: Icon(Icons.search, color: AppColors.textSecondary)), onChanged: (v) => setS(() => results = _products.where((p) => (p['name'] as String).contains(v)).take(15).toList())),
           const SizedBox(height: 8),
           Expanded(child: ListView(children: [
             for (final p in results)
-              ListTile(dense: true, title: Text(p['name'] as String), subtitle: Text('${p['price']} ر.ي'), trailing: IconButton(icon: Icon(picked.containsKey(p['id']) ? Icons.check_circle_rounded : Icons.add_circle_outline_rounded, color: Theme.of(c).primaryColor), onPressed: () => setS(() => picked[p['id'] as String] = (picked[p['id'] as String] ?? 0) + 1))),
+              ListTile(dense: true, title: Text(p['name'] as String, style: AdminUi.body), subtitle: Text('${p['price']} ر.ي', style: AdminUi.sub), trailing: IconButton(icon: Icon(picked.containsKey(p['id']) ? Icons.check_circle_rounded : Icons.add_circle_outline_rounded, color: AppColors.primary), onPressed: () => setS(() => picked[p['id'] as String] = (picked[p['id'] as String] ?? 0) + 1))),
           ])),
-          if (picked.isNotEmpty) Text('المحدد: ${picked.length} صنف', style: const TextStyle(fontWeight: FontWeight.w700)),
+          if (picked.isNotEmpty) Text('المحدد: ${picked.length} صنف', style: AdminUi.title),
         ])),
-        actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('إنشاء الطلب'))],
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text('إلغاء', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary))),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text('إنشاء الطلب', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontWeight: FontWeight.w700, color: AppColors.primary))),
+        ],
       )),
     );
     if (ok != true || picked.isEmpty) return;
@@ -106,7 +113,7 @@ class _AdminVoiceOrdersScreenState extends State<AdminVoiceOrdersScreen> {
     await _c.from('order_items').insert(items);
     await _c.from('voice_orders').update({'status': 'converted'}).eq('id', v['id'] as String);
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('✅ أُنشئ الطلب $orderId وظهر في جوال العميل')));
+      AdminUi.toast(context, 'أُنشئ الطلب $orderId وظهر في جوال العميل');
       _load();
     }
   }
@@ -119,41 +126,52 @@ class _AdminVoiceOrdersScreenState extends State<AdminVoiceOrdersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text('🎙️ الطلبات الصوتية')),
+    return AdminUi.scaffold(
+      title: 'الطلبات الصوتية',
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(child: CircularProgressIndicator(color: AppColors.primary))
           : _rows.isEmpty
-              ? const Center(child: Text('لا طلبات صوتية حالياً'))
-              : ListView.builder(padding: const EdgeInsets.all(14), itemCount: _rows.length, itemBuilder: (c, i) {
+              ? AdminUi.empty(Icons.mic_none, 'لا طلبات صوتية حالياً', 'ستظهر صوتيات العملاء هنا مع إشعار وشارة صفراء')
+              : ListView.builder(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100), itemCount: _rows.length, itemBuilder: (c, i) {
                   final v = _rows[i];
                   final id = v['id'] as String;
-                  return Card(margin: const EdgeInsets.only(bottom: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)), child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [
-                        IconButton.filled(onPressed: () => _play(v), icon: Icon(_playingId == id ? Icons.stop_rounded : Icons.play_arrow_rounded)),
-                        const SizedBox(width: 8),
-                        Expanded(child: Text('طلب صوتي • ${v['duration_sec'] ?? 0} ث', style: const TextStyle(fontWeight: FontWeight.w700))),
-                        Text(v['status'] as String, style: TextStyle(fontSize: 11, color: t.hintColor)),
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: AdminUi.card(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(children: [
+                          GestureDetector(
+                            onTap: () => _play(v),
+                            child: Container(
+                              width: 46, height: 46,
+                              decoration: BoxDecoration(gradient: LinearGradient(colors: [AppColors.primary, AppColors.primaryDark]), shape: BoxShape.circle),
+                              child: Icon(_playingId == id ? Icons.stop_rounded : Icons.play_arrow_rounded, color: Colors.white, size: 24),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('طلب صوتي • ${v['duration_sec'] ?? 0} ث', style: AdminUi.title),
+                            const SizedBox(height: 2),
+                            Text(v['status'] as String, style: AdminUi.sub),
+                          ])),
+                        ]),
+                        const SizedBox(height: 10),
+                        if (_driverId == null)
+                          DropdownButtonFormField<String>(
+                            initialValue: v['driver_id'] as String?,
+                            decoration: const InputDecoration(labelText: 'وجّه لمندوب (اختياري)', isDense: true),
+                            items: [const DropdownMenuItem(value: null, child: Text('المتجر يجهزه')), for (final d in _drivers) DropdownMenuItem(value: d['id'] as String, child: Text(d['name'] as String))],
+                            onChanged: (val) => _assign(id, val),
+                          ),
+                        const SizedBox(height: 10),
+                        Row(children: [
+                          Expanded(child: AdminUi.primaryButton(label: 'تحويل لطلب', icon: Icons.shopping_bag_rounded, onTap: () => _convert(v))),
+                          const SizedBox(width: 8),
+                          Expanded(child: AdminUi.ghostButton(label: 'رفض', onTap: () => _reject(id))),
+                        ]),
                       ]),
-                      const SizedBox(height: 8),
-                      if (_driverId == null)
-                        DropdownButtonFormField<String>(
-                          initialValue: v['driver_id'] as String?,
-                          decoration: const InputDecoration(labelText: 'وجّه لمندوب (اختياري)', isDense: true),
-                          items: [const DropdownMenuItem(value: null, child: Text('المتجر يجهزه')), for (final d in _drivers) DropdownMenuItem(value: d['id'] as String, child: Text(d['name'] as String))],
-                          onChanged: (val) => _assign(id, val),
-                        ),
-                      const SizedBox(height: 8),
-                      Row(children: [
-                        Expanded(child: FilledButton.icon(onPressed: () => _convert(v), icon: const Icon(Icons.shopping_bag_rounded), label: const Text('تحويل لطلب'))),
-                        const SizedBox(width: 8),
-                        OutlinedButton(onPressed: () => _reject(id), child: const Text('رفض')),
-                      ]),
-                    ]),
-                  ));
+                    ),
+                  );
                 }),
     );
   }

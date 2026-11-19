@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../core/theme/app_theme.dart';
+import 'admin_ui.dart';
 
 class AdminCreditScreen extends StatefulWidget {
   const AdminCreditScreen({super.key});
@@ -40,12 +42,12 @@ class _AdminCreditScreenState extends State<AdminCreditScreen> {
       bal += (m['amount'] as num).toDouble() * (m['kind'] == 'settlement' ? -1 : 1);
     }
     if (bal <= 0) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('الرصيد صفر بالفعل')));
+      if (mounted) AdminUi.toast(context, 'الرصيد صفر بالفعل');
       return;
     }
     await _c.from('credit_entries').insert({'device_id': acc['device_id'], 'amount': bal, 'kind': 'settlement', 'note': 'تصفية نهاية الشهر'});
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('✅ صُفّي حساب ${acc['customer_name']} بمبلغ ${bal.toStringAsFixed(0)} ر.ي')));
+      AdminUi.toast(context, 'صُفّي حساب ${acc['customer_name']} بمبلغ ${bal.toStringAsFixed(0)} ر.ي');
       _load();
     }
   }
@@ -57,7 +59,9 @@ class _AdminCreditScreenState extends State<AdminCreditScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(builder: (c, setS) => AlertDialog(
-        title: Text(acc == null ? 'تفعيل عميل جديد' : 'تعديل ${acc['customer_name']}'),
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(acc == null ? 'تفعيل عميل جديد' : 'تعديل ${acc['customer_name']}', style: AdminUi.title),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           if (acc == null)
             DropdownButtonFormField<String>(
@@ -67,10 +71,13 @@ class _AdminCreditScreenState extends State<AdminCreditScreen> {
               onChanged: (v) => setS(() => device = v),
             ),
           const SizedBox(height: 10),
-          TextField(controller: limitCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الحد الشهري (ر.ي)')),
-          SwitchListTile(value: enabled, onChanged: (v) => setS(() => enabled = v), title: const Text('مفعّل')),
+          TextField(controller: limitCtrl, keyboardType: TextInputType.number, style: AdminUi.body, decoration: InputDecoration(labelText: 'الحد الشهري (ر.ي)', labelStyle: AdminUi.sub)),
+          SwitchListTile(value: enabled, activeThumbColor: AppColors.primary, onChanged: (v) => setS(() => enabled = v), title: Text('مفعّل', style: AdminUi.body)),
         ]),
-        actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('حفظ'))],
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text('إلغاء', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary))),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text('حفظ', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontWeight: FontWeight.w700, color: AppColors.primary))),
+        ],
       )),
     );
     if (ok != true || device == null) return;
@@ -80,24 +87,31 @@ class _AdminCreditScreenState extends State<AdminCreditScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text('📒 دفتر الحساب'), actions: [IconButton(icon: const Icon(Icons.person_add_alt_rounded), onPressed: () => _edit(null))]),
+    return AdminUi.scaffold(
+      title: 'دفتر الحساب',
+      actions: [IconButton(icon: Icon(Icons.person_add_alt_rounded, color: AppColors.primary), onPressed: () => _edit(null))],
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(child: CircularProgressIndicator(color: AppColors.primary))
           : _accounts.isEmpty
-              ? const Center(child: Text('لا حسابات آجلة — فعّل عملاءك المميزين من +'))
-              : ListView.builder(padding: const EdgeInsets.all(14), itemCount: _accounts.length, itemBuilder: (c, i) {
+              ? AdminUi.empty(Icons.account_balance_wallet_outlined, 'لا حسابات آجلة', 'فعّل عملاءك المميزين من زر الإضافة بالأعلى')
+              : ListView.builder(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100), itemCount: _accounts.length, itemBuilder: (c, i) {
                   final a = _accounts[i];
-                  return Card(margin: const EdgeInsets.only(bottom: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)), child: ListTile(
-                    leading: Icon(Icons.account_balance_wallet_rounded, color: a['enabled'] == true ? t.primaryColor : t.hintColor),
-                    title: Text(a['customer_name'] as String? ?? 'عميل', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text('حد شهري: ${a['monthly_limit']} ر.ي • ${a['enabled'] == true ? 'مفعّل' : 'موقوف'}'),
-                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                      IconButton(tooltip: 'تصفية', icon: const Icon(Icons.handshake_rounded), onPressed: () => _settle(a)),
-                      IconButton(icon: const Icon(Icons.edit_rounded), onPressed: () => _edit(a)),
-                    ]),
-                  ));
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: AdminUi.card(
+                      child: Row(children: [
+                        AdminUi.iconTile(Icons.account_balance_wallet_rounded),
+                        const SizedBox(width: 12),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(a['customer_name'] as String? ?? 'عميل', style: AdminUi.title),
+                          const SizedBox(height: 2),
+                          Text('حد شهري: ${a['monthly_limit']} ر.ي • ${a['enabled'] == true ? 'مفعّل' : 'موقوف'}', style: AdminUi.sub),
+                        ])),
+                        IconButton(tooltip: 'تصفية', icon: Icon(Icons.handshake_rounded, color: AppColors.primary), onPressed: () => _settle(a)),
+                        IconButton(icon: Icon(Icons.edit_rounded, color: AppColors.textSecondary), onPressed: () => _edit(a)),
+                      ]),
+                    ),
+                  );
                 }),
     );
   }

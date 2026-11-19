@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../core/app_constants.dart';
+import '../../core/theme/app_theme.dart';
+import 'admin_ui.dart';
 
 class AdminPrepScreen extends StatefulWidget {
   const AdminPrepScreen({super.key});
@@ -34,7 +37,6 @@ class _AdminPrepScreenState extends State<AdminPrepScreen> {
   }
 
   Future<void> _complete(Map<String, dynamic> o) async {
-    final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
     final oid = o['id'] as String;
     final rows = _items[oid] ?? [];
@@ -53,13 +55,13 @@ class _AdminPrepScreenState extends State<AdminPrepScreen> {
     final pay = _pay[oid] ?? 'cash';
     final now = DateTime.now();
     await _c.from('orders').update({'status': 'completed', 'total': total, 'payment_method': pay, 'updated_at': now.toIso8601String()}).eq('id', oid);
-    await _c.from('invoices').insert({
+    await _c.from('invoices').upsert({
       'id': 'INV-$oid',
       'order_id': oid,
       'device_id': o['customer_device_id'],
       'payment_method': pay,
       'payload': {
-        'store_name': 'غنيمة للتموينات',
+        'store_name': AppConstants.storeName,
         'date': '${now.year}/${now.month}/${now.day} ${now.hour}:${now.minute.toString().padLeft(2, '0')}',
         'customer': o['customer_name'],
         'items': invItems,
@@ -70,7 +72,7 @@ class _AdminPrepScreenState extends State<AdminPrepScreen> {
       await _c.from('credit_entries').insert({'device_id': o['customer_device_id'], 'order_id': oid, 'amount': total, 'kind': 'charge', 'note': 'فاتورة $oid'});
     }
     if (mounted) {
-      messenger.showSnackBar(SnackBar(content: Text('✅ اكتمل الطلب وأُرسلت الفاتورة للعميل (${total.toStringAsFixed(0)} ر.ي)')));
+      AdminUi.toast(context, 'اكتمل الطلب وأُرسلت الفاتورة النهائية للعميل');
       setState(() { _busy = false; _expanded = null; });
       _load();
     }
@@ -78,49 +80,84 @@ class _AdminPrepScreenState extends State<AdminPrepScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('📦 تجهيز وفواتير')),
+    return AdminUi.scaffold(
+      title: 'تجهيز وفواتير',
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(child: CircularProgressIndicator(color: AppColors.primary))
           : _orders.isEmpty
-              ? const Center(child: Text('لا طلبات نشطة للتجهيز'))
-              : ListView.builder(padding: const EdgeInsets.all(14), itemCount: _orders.length, itemBuilder: (c, i) {
+              ? AdminUi.empty(Icons.inventory_2_outlined, 'لا طلبات نشطة للتجهيز', 'ستظهر الطلبات هنا لحظة وصولها')
+              : ListView.builder(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100), itemCount: _orders.length, itemBuilder: (c, i) {
                   final o = _orders[i];
                   final oid = o['id'] as String;
                   final open = _expanded == oid;
                   final rows = _items[oid] ?? [];
                   final avail = _avail[oid] ?? {};
-                  return Card(margin: const EdgeInsets.only(bottom: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)), child: Column(children: [
-                    ListTile(
-                      title: Text('طلب $oid', style: const TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: Text('${o['customer_name']} • ${o['status']} • ${o['total']} ر.ي'),
-                      trailing: Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded),
-                      onTap: () => setState(() => _expanded = open ? null : oid),
-                    ),
-                    if (open) Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), child: Column(children: [
-                      for (final x in rows)
-                        Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [
-                          Expanded(child: Text('${x['product_name']} (طلب ${x['quantity']})', style: const TextStyle(fontSize: 13))),
-                          IconButton(icon: const Icon(Icons.remove_circle_outline_rounded, size: 20), onPressed: () => setState(() => avail[x['id'] as String] = ((avail[x['id'] as String] ?? 0) - 1).clamp(0, 999))),
-                          Text('${avail[x['id'] as String] ?? 0}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                          IconButton(icon: const Icon(Icons.add_circle_outline_rounded, size: 20), onPressed: () => setState(() => avail[x['id'] as String] = ((avail[x['id'] as String] ?? 0) + 1).clamp(0, 999))),
-                        ])),
-                      const SizedBox(height: 8),
-                      DropdownButtonFormField<String>(
-                        initialValue: _pay[oid],
-                        decoration: const InputDecoration(labelText: 'طريقة الدفع', isDense: true),
-                        items: const [
-                          DropdownMenuItem(value: 'cash', child: Text('💵 نقداً')),
-                          DropdownMenuItem(value: 'deposit', child: Text('🏦 إيداع')),
-                          DropdownMenuItem(value: 'credit', child: Text('💳 على الحساب (آجل)')),
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: AdminUi.card(
+                      child: Column(children: [
+                        GestureDetector(
+                          onTap: () => setState(() => _expanded = open ? null : oid),
+                          child: Row(children: [
+                            AdminUi.iconTile(Icons.receipt_long_outlined),
+                            const SizedBox(width: 12),
+                            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text('طلب $oid', style: AdminUi.title),
+                              const SizedBox(height: 2),
+                              Text('${o['customer_name']} • ${orderStatusLabelFromRaw(o['status'] as String? ?? '')} • ${o['total']} ر.ي', style: AdminUi.sub),
+                            ])),
+                            Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: AppColors.textSecondary),
+                          ]),
+                        ),
+                        if (open) ...[
+                          const SizedBox(height: 12),
+                          for (final x in rows)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: AdminUi.card(
+                                tint: AppColors.background,
+                                child: Row(children: [
+                                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    Text(x['product_name'] as String, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                                    const SizedBox(height: 3),
+                                    Text('طلب العميل: ${x['quantity']}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
+                                  ])),
+                                  IconButton(icon: const Icon(Icons.remove_circle_outline_rounded, size: 22), color: AppColors.textSecondary, onPressed: () => setState(() => avail[x['id'] as String] = ((avail[x['id'] as String] ?? 0) - 1).clamp(0, 999))),
+                                  Text('${avail[x['id'] as String] ?? 0}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 15, fontWeight: FontWeight.w900, color: AppColors.primary)),
+                                  IconButton(icon: const Icon(Icons.add_circle_outline_rounded, size: 22), color: AppColors.primary, onPressed: () => setState(() => avail[x['id'] as String] = ((avail[x['id'] as String] ?? 0) + 1).clamp(0, 999))),
+                                ]),
+                              ),
+                            ),
+                          const SizedBox(height: 6),
+                          DropdownButtonFormField<String>(
+                            initialValue: _pay[oid],
+                            decoration: const InputDecoration(labelText: 'طريقة الدفع', isDense: true),
+                            items: const [
+                              DropdownMenuItem(value: 'cash', child: Text('نقداً عند الاستلام')),
+                              DropdownMenuItem(value: 'deposit', child: Text('إيداع بنكي')),
+                              DropdownMenuItem(value: 'credit', child: Text('على الحساب (آجل موثق)')),
+                            ],
+                            onChanged: (v) => setState(() => _pay[oid] = v ?? 'cash'),
+                          ),
+                          const SizedBox(height: 10),
+                          AdminUi.primaryButton(label: 'اكتمل التجهيز — إصدار الفاتورة النهائية', icon: Icons.receipt_long_rounded, busy: _busy, onTap: () => _complete(o)),
                         ],
-                        onChanged: (v) => setState(() => _pay[oid] = v ?? 'cash'),
-                      ),
-                      const SizedBox(height: 10),
-                      SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: _busy ? null : () => _complete(o), icon: const Icon(Icons.receipt_long_rounded), label: const Text('إكمال وإصدار الفاتورة'))),
-                    ])),
-                  ]));
+                      ]),
+                    ),
+                  );
                 }),
     );
+  }
+}
+
+String orderStatusLabelFromRaw(String s) {
+  switch (s) {
+    case 'received': return 'تم الاستلام';
+    case 'reviewing': return 'قيد المراجعة';
+    case 'preparing': return 'قيد التجهيز';
+    case 'ready': return 'جاهز';
+    case 'completed': return 'مكتمل';
+    case 'cancelled': return 'ملغي';
+    default: return s;
   }
 }

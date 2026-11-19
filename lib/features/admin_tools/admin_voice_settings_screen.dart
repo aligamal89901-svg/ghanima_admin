@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../core/theme/app_theme.dart';
+import 'admin_ui.dart';
 
 class AdminVoiceSettingsScreen extends StatefulWidget {
   const AdminVoiceSettingsScreen({super.key});
@@ -34,18 +36,32 @@ class _AdminVoiceSettingsScreenState extends State<AdminVoiceSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text('🔊 توجيه الصوتيات')),
+    return AdminUi.scaffold(
+      title: 'توجيه الصوتيات',
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(padding: const EdgeInsets.all(14), children: [
-              Card(child: SwitchListTile(value: _global, onChanged: _setGlobal, title: const Text('استقبال الطلبات الصوتية الهجينة', style: TextStyle(fontWeight: FontWeight.w700)), subtitle: const Text('عند الإيقاف يتوقف زر التسجيل عند العملاء'))),
-              const SizedBox(height: 10),
-              Text('المندوبون المستقبلون', style: TextStyle(fontWeight: FontWeight.w800, color: t.primaryColor)),
-              const SizedBox(height: 6),
+          ? Center(child: CircularProgressIndicator(color: AppColors.primary))
+          : ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100), children: [
+              AdminUi.card(child: SwitchListTile(
+                value: _global,
+                activeThumbColor: AppColors.primary,
+                onChanged: _setGlobal,
+                title: Text('استقبال الطلبات الصوتية الهجينة', style: AdminUi.title),
+                subtitle: Text('عند الإيقاف يتوقف زر التسجيل عند العملاء', style: AdminUi.sub),
+              )),
+              const SizedBox(height: 12),
+              Text('المندوبون المستقبلون', style: AdminUi.title),
+              const SizedBox(height: 8),
               for (final d in _drivers)
-                Card(child: SwitchListTile(value: (d['voice_enabled'] as bool?) ?? true, onChanged: (v) => _setDriver(d['id'] as String, v), title: Text(d['name'] as String), subtitle: const Text('يستقبل الطلبات الصوتية الموجهة إليه'))),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: AdminUi.card(child: SwitchListTile(
+                    value: (d['voice_enabled'] as bool?) ?? true,
+                    activeThumbColor: AppColors.primary,
+                    onChanged: (v) => _setDriver(d['id'] as String, v),
+                    title: Text(d['name'] as String, style: AdminUi.body),
+                    subtitle: Text('يستقبل الطلبات الصوتية الموجهة إليه', style: AdminUi.sub),
+                  )),
+                ),
             ]),
     );
   }

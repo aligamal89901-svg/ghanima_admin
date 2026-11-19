@@ -137,6 +137,8 @@ class _AdminAppState extends State<AdminApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       navigatorKey: AdminBridge.navKey,
+      locale: const Locale('ar'),
+      supportedLocales: const [Locale('ar'), Locale('en')],
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,

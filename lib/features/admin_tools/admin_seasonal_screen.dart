@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../core/theme/app_theme.dart';
+import 'admin_ui.dart';
 
 class AdminSeasonalScreen extends StatefulWidget {
   const AdminSeasonalScreen({super.key});
@@ -26,24 +28,23 @@ class _AdminSeasonalScreenState extends State<AdminSeasonalScreen> {
   }
 
   Future<void> _save() async {
-    final messenger = ScaffoldMessenger.of(context);
     setState(() => _saving = true);
     await _c.from('store_settings').update({'category_order': _cats});
     if (mounted) {
-      messenger.showSnackBar(const SnackBar(content: Text('✅ حُفظ الترتيب — يصل لكل المستخدمين خلال ثوانٍ')));
+      AdminUi.toast(context, 'حُفظ الترتيب — يصل لكل المستخدمين خلال ثوانٍ');
       setState(() => _saving = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text('🗂️ الترتيب الموسمي'), actions: [IconButton(onPressed: _saving ? null : _save, icon: const Icon(Icons.save_rounded))]),
+    return AdminUi.scaffold(
+      title: 'الترتيب الموسمي',
+      actions: [IconButton(onPressed: _saving ? null : _save, icon: Icon(Icons.save_rounded, color: AppColors.primary))],
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(child: CircularProgressIndicator(color: AppColors.primary))
           : Column(children: [
-              Padding(padding: const EdgeInsets.all(14), child: Text('اسحب الأقسام لترتيبها كما تظهر في رئيسية العميل — ارفع "المشروبات الباردة" ظهراً و"أغراض المدارس" بداية العام.', style: TextStyle(fontSize: 12, color: t.hintColor, height: 1.6))),
+              Padding(padding: const EdgeInsets.all(14), child: AdminUi.card(child: Text('اسحب الأقسام لترتيبها كما تظهر في رئيسية العميل — ارفع "المشروبات الباردة" ظهراً و"أغراض المدارس" بداية العام.', style: AdminUi.sub))),
               Expanded(child: ReorderableListView.builder(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 itemCount: _cats.length,
@@ -51,7 +52,16 @@ class _AdminSeasonalScreenState extends State<AdminSeasonalScreen> {
                   final item = _cats.removeAt(oldI);
                   _cats.insert(newI, item);
                 }),
-                itemBuilder: (c, i) => Card(key: ValueKey(_cats[i]), margin: const EdgeInsets.only(bottom: 8), child: ListTile(leading: const Icon(Icons.drag_handle_rounded), title: Text(_cats[i]), trailing: Text('#${i + 1}', style: TextStyle(color: t.primaryColor, fontWeight: FontWeight.w800)))),
+                itemBuilder: (c, i) => Padding(
+                  key: ValueKey(_cats[i]),
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: AdminUi.card(child: Row(children: [
+                    Icon(Icons.drag_handle_rounded, color: AppColors.textSecondary),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(_cats[i], style: AdminUi.body)),
+                    Text('#${i + 1}', style: AdminUi.price),
+                  ])),
+                ),
               )),
             ]),
     );
