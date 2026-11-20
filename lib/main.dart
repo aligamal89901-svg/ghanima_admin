@@ -46,15 +46,9 @@ void main() async {
           final id = record['id'] ?? '';
           final total = record['total'] ?? 0;
           if (driverId != null && assignedDriver == driverId) {
-            NotificationService.instance.show(
-              'طلب توصيل جديد 🚚',
-              'طلب $id بمبلغ $total ر.ي — مخصص لك',
-            );
+            NotificationService.instance.show('طلب توصيل جديد', 'طلب $id بمبلغ $total ر.ي — مخصص لك');
           } else if (driverId == null && assignedDriver == null) {
-            NotificationService.instance.show(
-              'طلب استلام جديد 🛒',
-              'طلب $id بمبلغ $total ر.ي',
-            );
+            NotificationService.instance.show('طلب استلام جديد', 'طلب $id بمبلغ $total ر.ي');
           }
         },
       )
@@ -123,13 +117,9 @@ class _AdminAppState extends State<AdminApp> {
         widget.drivers.load(),
       ]);
       _savedDriver = await DriverSession.restore();
-      if (mounted) {
-        setState(() => _ready = true);
-      }
+      if (mounted) setState(() => _ready = true);
     } catch (e) {
-      if (mounted) {
-        setState(() => _error = e.toString());
-      }
+      if (mounted) setState(() => _error = e.toString());
     }
   }
 
@@ -140,10 +130,6 @@ class _AdminAppState extends State<AdminApp> {
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      builder: (context, child) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: child ?? const SizedBox.shrink(),
-      ),
       home: _ready
           ? (_savedDriver != null
               ? DriverHomeScreen(
