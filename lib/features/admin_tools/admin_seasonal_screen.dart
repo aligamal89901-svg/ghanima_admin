@@ -11,7 +11,7 @@ class AdminSeasonalScreen extends StatefulWidget {
 
 class _AdminSeasonalScreenState extends State<AdminSeasonalScreen> {
   final _c = Supabase.instance.client;
-  List<String> _cats = [];
+  List<Map<String, String>> _cats = [];
   bool _loading = true;
   bool _saving = false;
 
@@ -19,32 +19,80 @@ class _AdminSeasonalScreenState extends State<AdminSeasonalScreen> {
   void initState() { super.initState(); _load(); }
 
   Future<void> _load() async {
+    final s = await _c.from('store_settings').select('category_order,category_names').maybeSingle();
+    final order = List<String>.from((s?['category_order'] as List?) ?? []);
+    final names = Map<String, dynamic>.from((s?['category_names'] as Map?) ?? {});
     final p = await _c.from('products').select('category_id');
     final all = <String>{for (final r in (p as List)) (r as Map)['category_id'] as String};
-    final s = await _c.from('store_settings').select('category_order').maybeSingle();
-    final saved = List<String>.from((s?['category_order'] as List?) ?? []);
-    final ordered = <String>[...saved.where((x) => all.contains(x)), ...all.where((x) => !saved.contains(x))];
-    if (mounted) setState(() { _cats = ordered; _loading = false; });
+    final ordered = <String>[...order.where((x) => all.contains(x) || names.containsKey(x)), ...all.where((x) => !order.contains(x))];
+    if (mounted) {
+      setState(() {
+        _cats = [for (final id in ordered) {'id': id, 'name': (names[id] as String?) ?? id}];
+        _loading = false;
+      });
+    }
   }
 
   Future<void> _save() async {
     setState(() => _saving = true);
-    await _c.from('store_settings').update({'category_order': _cats});
+    await _c.from('store_settings').update({
+      'category_order': [for (final c in _cats) c['id']],
+      'category_names': {for (final c in _cats) c['id']: c['name']},
+    });
     if (mounted) {
-      AdminUi.toast(context, 'حُفظ الترتيب — يصل لكل المستخدمين خلال ثوانٍ');
+      AdminUi.toast(context, 'حُفظت الأقسام — تنعكس على العميل والإدارة خلال ثوانٍ');
       setState(() => _saving = false);
     }
+  }
+
+  Future<void> _add() async {
+    final ctrl = TextEditingController();
+    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Text('قسم جديد', style: AdminUi.title),
+      content: TextField(controller: ctrl, style: AdminUi.body, decoration: InputDecoration(hintText: 'مثال: مشروبات باردة', hintStyle: AdminUi.sub)),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text('إلغاء', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary))),
+        TextButton(onPressed: () => Navigator.pop(c, true), child: Text('إضافة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontWeight: FontWeight.w700, color: AppColors.primary))),
+      ],
+    ));
+    if (ok != true || ctrl.text.trim().isEmpty) return;
+    setState(() => _cats.add({'id': 'cat_${DateTime.now().millisecondsSinceEpoch}', 'name': ctrl.text.trim()}));
+  }
+
+  Future<void> _rename(int i) async {
+    final ctrl = TextEditingController(text: _cats[i]['name']);
+    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Text('تسمية القسم', style: AdminUi.title),
+      content: TextField(controller: ctrl, style: AdminUi.body),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text('إلغاء', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary))),
+        TextButton(onPressed: () => Navigator.pop(c, true), child: Text('حفظ', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontWeight: FontWeight.w700, color: AppColors.primary))),
+      ],
+    ));
+    if (ok != true || ctrl.text.trim().isEmpty) return;
+    setState(() => _cats[i]['name'] = ctrl.text.trim());
+  }
+
+  void _delete(int i) {
+    setState(() => _cats.removeAt(i));
   }
 
   @override
   Widget build(BuildContext context) {
     return AdminUi.scaffold(
-      title: 'الترتيب الموسمي',
-      actions: [IconButton(onPressed: _saving ? null : _save, icon: Icon(Icons.save_rounded, color: AppColors.primary))],
+      title: 'الأقسام والترتيب الموسمي',
+      actions: [
+        IconButton(icon: Icon(Icons.add_rounded, color: AppColors.primary), onPressed: _add),
+        IconButton(onPressed: _saving ? null : _save, icon: Icon(Icons.save_rounded, color: AppColors.primary)),
+      ],
       body: _loading
           ? Center(child: CircularProgressIndicator(color: AppColors.primary))
           : Column(children: [
-              Padding(padding: const EdgeInsets.all(14), child: AdminUi.card(child: Text('اسحب الأقسام لترتيبها كما تظهر في رئيسية العميل — ارفع "المشروبات الباردة" ظهراً و"أغراض المدارس" بداية العام.', style: AdminUi.sub))),
+              Padding(padding: const EdgeInsets.all(14), child: AdminUi.card(child: Text('هذه هي الأقسام الوحيدة في التطبيق: أضف قسماً، سمّه، اسحبه لترتيبه، أو احذفه. ينعكس فوراً على أصناف العميل وعلى قائمة أقسام إضافة المنتجات.', style: AdminUi.sub))),
               Expanded(child: ReorderableListView.builder(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 itemCount: _cats.length,
@@ -53,13 +101,15 @@ class _AdminSeasonalScreenState extends State<AdminSeasonalScreen> {
                   _cats.insert(newI, item);
                 }),
                 itemBuilder: (c, i) => Padding(
-                  key: ValueKey(_cats[i]),
+                  key: ValueKey(_cats[i]['id']),
                   padding: const EdgeInsets.only(bottom: 8),
                   child: AdminUi.card(child: Row(children: [
                     Icon(Icons.drag_handle_rounded, color: AppColors.textSecondary),
                     const SizedBox(width: 10),
-                    Expanded(child: Text(_cats[i], style: AdminUi.body)),
+                    Expanded(child: Text(_cats[i]['name']!, style: AdminUi.body)),
                     Text('#${i + 1}', style: AdminUi.price),
+                    IconButton(icon: Icon(Icons.edit_outlined, size: 18, color: AppColors.primary), onPressed: () => _rename(i)),
+                    IconButton(icon: Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.textSecondary), onPressed: () => _delete(i)),
                   ])),
                 ),
               )),

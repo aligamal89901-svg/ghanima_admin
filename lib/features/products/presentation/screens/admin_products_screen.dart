@@ -2,18 +2,17 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/app_constants.dart';
 import '../../../../core/controllers/orders_controller.dart';
 import '../../../../core/controllers/products_controller.dart';
 import '../../../../core/controllers/settings_controller.dart';
 import '../../../../core/data/admin_defaults.dart';
-import '../../../../core/models/category_model.dart';
 import '../../../../core/models/product_model.dart';
-import '../../../../core/services/supabase_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../settings/presentation/screens/admin_settings_screen.dart';
 
-class AdminProductsScreen extends StatelessWidget {
+class AdminProductsScreen extends StatefulWidget {
   final ProductsController products;
   final OrdersController orders;
   final SettingsController settings;
@@ -24,6 +23,29 @@ class AdminProductsScreen extends StatelessWidget {
     required this.orders,
     required this.settings,
   });
+
+  @override
+  State<AdminProductsScreen> createState() => _AdminProductsScreenState();
+}
+
+class _AdminProductsScreenState extends State<AdminProductsScreen> {
+  Map<String, String> _names = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadNames();
+  }
+
+  Future<void> _loadNames() async {
+    try {
+      final s = await Supabase.instance.client.from('store_settings').select('category_names').maybeSingle();
+      final m = Map<String, dynamic>.from((s?['category_names'] as Map?) ?? {});
+      if (mounted) setState(() => _names = {for (final e in m.entries) e.key: e.value as String});
+    } catch (_) {}
+  }
+
+  String _catName(String id) => _names[id] ?? AdminDefaults.categories.where((c) => c.id == id).map((c) => c.name).firstOrNull ?? id;
 
   void _confirmDelete(BuildContext context, Product product) {
     showDialog<void>(
@@ -62,7 +84,7 @@ class AdminProductsScreen extends StatelessWidget {
           TextButton(
             onPressed: () {
               Navigator.of(dialogContext).pop();
-              products.delete(product.id);
+              widget.products.delete(product.id);
             },
             child: const Text(
               'حذف',
@@ -80,10 +102,6 @@ class AdminProductsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final categoryById = {
-      for (final category in AdminDefaults.categories) category.id: category,
-    };
-
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -104,9 +122,9 @@ class AdminProductsScreen extends StatelessWidget {
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (context) => AdminSettingsScreen(
-                  products: products,
-                  orders: orders,
-                  settings: settings,
+                  products: widget.products,
+                  orders: widget.orders,
+                  settings: widget.settings,
                 ),
               ),
             ),
@@ -118,15 +136,15 @@ class AdminProductsScreen extends StatelessWidget {
         onPressed: () => Navigator.of(context).push(
           MaterialPageRoute(
             builder: (context) =>
-                ProductFormScreen(products: products, product: null),
+                ProductFormScreen(products: widget.products, product: null),
           ),
         ),
         child: const Icon(Icons.add, color: Colors.white),
       ),
       body: ListenableBuilder(
-        listenable: products,
+        listenable: widget.products,
         builder: (context, child) {
-          final items = products.items;
+          final items = widget.products.items;
           if (items.isEmpty) {
             return const Center(
               child: Text(
@@ -145,7 +163,6 @@ class AdminProductsScreen extends StatelessWidget {
             separatorBuilder: (context, index) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
               final product = items[index];
-              final category = categoryById[product.categoryId];
               return Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
@@ -155,7 +172,7 @@ class AdminProductsScreen extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    _productThumb(product, category),
+                    _productThumb(product),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -172,7 +189,7 @@ class AdminProductsScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '${product.price.toStringAsFixed(2)} ${AppConstants.currency} • ${category?.name ?? ''}',
+                            '${product.price.toStringAsFixed(2)} ${AppConstants.currency} • ${_catName(product.categoryId)}',
                             style: const TextStyle(
                               fontFamily: AppTextStyles.fontFamily,
                               fontSize: 11,
@@ -188,7 +205,7 @@ class AdminProductsScreen extends StatelessWidget {
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute(
                           builder: (context) => ProductFormScreen(
-                            products: products,
+                            products: widget.products,
                             product: product,
                           ),
                         ),
@@ -209,26 +226,26 @@ class AdminProductsScreen extends StatelessWidget {
     );
   }
 
-  Widget _productThumb(Product product, Category? category) {
-    final url = product.imageUrl;
-    if (url != null && url.isNotEmpty) {
+  Widget _productThumb(Product product) {
+    if (product.imageUrl != null && product.imageUrl!.isNotEmpty) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(12),
-        child: url.startsWith('http')
-            ? Image.network(url, width: 56, height: 56, fit: BoxFit.cover)
-            : Image.memory(base64Decode(url),
-                width: 56, height: 56, fit: BoxFit.cover),
+        child: Image.memory(
+          base64Decode(product.imageUrl!),
+          width: 56,
+          height: 56,
+          fit: BoxFit.cover,
+        ),
       );
     }
     return Container(
       width: 56,
       height: 56,
       decoration: BoxDecoration(
-        color: category?.color ?? AppColors.background,
+        color: AppColors.background,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Icon(category?.icon ?? Icons.shopping_bag_outlined,
-          color: AppColors.primary, size: 26),
+      child: Icon(Icons.shopping_bag_outlined, color: AppColors.primary, size: 26),
     );
   }
 }
@@ -250,9 +267,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   final TextEditingController _descriptionController = TextEditingController();
 
   String? _categoryId;
-  String? _imageUrl;
-  bool _uploading = false;
+  String? _imageBase64;
   String? _errorText;
+  List<Map<String, String>> _cats = [];
 
   @override
   void initState() {
@@ -264,9 +281,40 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       _unitController.text = product.unit;
       _descriptionController.text = product.description;
       _categoryId = product.categoryId;
-      _imageUrl = product.imageUrl;
-    } else {
-      _categoryId = AdminDefaults.categories.first.id;
+      _imageBase64 = product.imageUrl;
+    }
+    _loadCats();
+  }
+
+  Future<void> _loadCats() async {
+    try {
+      final s = await Supabase.instance.client.from('store_settings').select('category_order,category_names').maybeSingle();
+      final order = List<String>.from((s?['category_order'] as List?) ?? []);
+      final names = Map<String, dynamic>.from((s?['category_names'] as Map?) ?? {});
+      final list = <Map<String, String>>[
+        for (final id in order) {'id': id, 'name': (names[id] as String?) ?? id},
+      ];
+      if (list.isEmpty) {
+        for (final c in AdminDefaults.categories) {
+          list.add({'id': c.id, 'name': c.name});
+        }
+      }
+      if (mounted) {
+        setState(() {
+          _cats = list;
+          _categoryId ??= list.isNotEmpty ? list.first['id'] : null;
+          if (_categoryId != null && !list.any((c) => c['id'] == _categoryId)) {
+            list.add({'id': _categoryId!, 'name': (names[_categoryId] as String?) ?? _categoryId!});
+          }
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _cats = [for (final c in AdminDefaults.categories) {'id': c.id, 'name': c.name}];
+          _categoryId ??= _cats.isNotEmpty ? _cats.first['id'] : null;
+        });
+      }
     }
   }
 
@@ -288,63 +336,31 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     );
     if (file == null) return;
     final bytes = await file.readAsBytes();
-    setState(() {
-      _uploading = true;
-      _errorText = null;
-    });
-    try {
-      final url = await SupabaseService.uploadImage(
-        bytes,
-        'product_${DateTime.now().millisecondsSinceEpoch}',
-      );
-      if (mounted) setState(() => _imageUrl = url);
-    } catch (e) {
-      debugPrint('Upload image error: $e');
-      if (mounted) {
-        setState(() => _errorText = 'فشل رفع الصورة، تحقق من الاتصال والـ Bucket.');
-      }
-    } finally {
-      if (mounted) setState(() => _uploading = false);
-    }
+    setState(() => _imageBase64 = base64Encode(bytes));
   }
 
-  Future<void> _save() async {
+  void _save() {
     final name = _nameController.text.trim();
     final price = double.tryParse(_priceController.text.trim());
     final unit = _unitController.text.trim();
 
-    if (name.isEmpty || price == null) {
+    if (name.isEmpty || price == null || unit.isEmpty) {
       setState(() => _errorText = 'أكمل الحقول المطلوبة (الاسم، السعر، الوحدة).');
       return;
     }
-
-    String? imageUrl = _imageUrl;
-    if (imageUrl != null &&
-        imageUrl.isNotEmpty &&
-        !imageUrl.startsWith('http')) {
-      setState(() => _uploading = true);
-      try {
-        imageUrl = await SupabaseService.uploadImage(
-          base64Decode(imageUrl),
-          'product_${DateTime.now().millisecondsSinceEpoch}',
-        );
-      } catch (e) {
-        debugPrint('Migrate image error: $e');
-      } finally {
-        if (mounted) setState(() => _uploading = false);
-      }
+    if (_categoryId == null) {
+      setState(() => _errorText = 'اختر القسم الذي يظهر فيه المنتج.');
+      return;
     }
-
-    if (!mounted) return;
 
     final product = Product(
       id: widget.product?.id ?? widget.products.nextId(),
       name: name,
       price: price,
       unit: unit,
-      categoryId: _categoryId ?? AdminDefaults.categories.first.id,
+      categoryId: _categoryId!,
       description: _descriptionController.text.trim(),
-      imageUrl: imageUrl,
+      imageUrl: _imageBase64,
     );
 
     if (widget.product == null) {
@@ -352,7 +368,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     } else {
       widget.products.update(product);
     }
-    if (mounted) Navigator.of(context).pop();
+    Navigator.of(context).pop();
   }
 
   @override
@@ -376,7 +392,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           GestureDetector(
-            onTap: _uploading ? null : _pickImage,
+            onTap: _pickImage,
             child: Container(
               height: 180,
               width: double.infinity,
@@ -385,32 +401,30 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: AppColors.divider),
               ),
-              child: _uploading
-                  ? const Center(child: CircularProgressIndicator())
-                  : _imageUrl != null && _imageUrl!.isNotEmpty
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(16),
-                          child: _imageUrl!.startsWith('http')
-                              ? Image.network(_imageUrl!, fit: BoxFit.cover)
-                              : Image.memory(base64Decode(_imageUrl!),
-                                  fit: BoxFit.cover),
-                        )
-                      : const Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.add_photo_alternate_outlined,
-                                size: 36, color: AppColors.textSecondary),
-                            SizedBox(height: 8),
-                            Text(
-                              'إضافة صورة المنتج',
-                              style: TextStyle(
-                                fontFamily: AppTextStyles.fontFamily,
-                                fontSize: 13,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
+              child: _imageBase64 != null
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: Image.memory(
+                        base64Decode(_imageBase64!),
+                        fit: BoxFit.cover,
+                      ),
+                    )
+                  : const Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.add_photo_alternate_outlined,
+                            size: 36, color: AppColors.textSecondary),
+                        SizedBox(height: 8),
+                        Text(
+                          'إضافة صورة المنتج',
+                          style: TextStyle(
+                            fontFamily: AppTextStyles.fontFamily,
+                            fontSize: 13,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
+                      ],
+                    ),
             ),
           ),
           const SizedBox(height: 16),
@@ -431,12 +445,13 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
               child: DropdownButton<String>(
                 value: _categoryId,
                 isExpanded: true,
+                hint: Text('اختر القسم', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textSecondary)),
                 items: [
-                  for (final category in AdminDefaults.categories)
+                  for (final category in _cats)
                     DropdownMenuItem(
-                      value: category.id,
+                      value: category['id'],
                       child: Text(
-                        category.name,
+                        category['name']!,
                         style: const TextStyle(
                           fontFamily: AppTextStyles.fontFamily,
                           fontSize: 14,
@@ -465,7 +480,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           ],
           const SizedBox(height: 20),
           GestureDetector(
-            onTap: _uploading ? null : _save,
+            onTap: _save,
             child: Container(
               height: 52,
               decoration: BoxDecoration(

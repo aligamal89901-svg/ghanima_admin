@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/theme/app_theme.dart';
 import 'admin_ui.dart';
@@ -15,12 +16,21 @@ class _AdminFreshQueueScreenState extends State<AdminFreshQueueScreen> {
   List<Map<String, dynamic>> _rows = [];
   bool _loading = true;
   bool _busy = false;
+  String? _driverId;
 
   @override
   void initState() { super.initState(); _load(); }
 
   Future<void> _load() async {
-    final r = await _c.from('fresh_requests').select().eq('status', 'pending').order('created_at', ascending: false);
+    final prefs = await SharedPreferences.getInstance();
+    _driverId = prefs.getString('driver_id');
+    var q = _c.from('fresh_requests').select().eq('status', 'pending');
+    if (_driverId != null) {
+      q = q.eq('driver_id', _driverId!);
+    } else {
+      q = q.isFilter('driver_id', null);
+    }
+    final r = await q.order('created_at', ascending: false);
     if (mounted) setState(() { _rows = List<Map<String, dynamic>>.from(r); _loading = false; });
   }
 
@@ -47,7 +57,7 @@ class _AdminFreshQueueScreenState extends State<AdminFreshQueueScreen> {
       body: _loading
           ? Center(child: CircularProgressIndicator(color: AppColors.primary))
           : _rows.isEmpty
-              ? AdminUi.empty(Icons.photo_camera_outlined, 'لا طلبات صور معلقة', 'طلبات العملاء لصور الجودة ستظهر هنا')
+              ? AdminUi.empty(Icons.photo_camera_outlined, 'لا طلبات صور معلقة لك', 'طلبات العملاء الموجهة لك ستظهر هنا مع شارة صفراء')
               : ListView.builder(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100), itemCount: _rows.length, itemBuilder: (c, i) {
                   final r = _rows[i];
                   return Padding(
