@@ -4,6 +4,7 @@ import '../services/supabase_service.dart';
 
 class OffersController extends ChangeNotifier {
   final List<OfferModel> _items = [];
+  DateTime? _lastLoad;
   String? loadError;
 
   List<OfferModel> get items => List.unmodifiable(_items);
@@ -11,6 +12,9 @@ class OffersController extends ChangeNotifier {
   int get count => _items.length;
 
   Future<void> load() async {
+    final now = DateTime.now();
+    if (_lastLoad != null && now.difference(_lastLoad!) < const Duration(seconds: 5)) return;
+    _lastLoad = now;
     loadError = null;
     try {
       final rows = await SupabaseService.fetchOffers();
@@ -18,6 +22,8 @@ class OffersController extends ChangeNotifier {
       final errors = <String>[];
       for (final row in rows) {
         try {
+          final end = DateTime.parse(row['end_at'] as String);
+          if (!end.isAfter(DateTime.now())) continue;
           _items.add(OfferModel.fromJson(row));
         } catch (e) {
           errors.add('${row['id']}: $e');
@@ -36,6 +42,7 @@ class OffersController extends ChangeNotifier {
     try {
       await SupabaseService.insertOffer(offer.toJson());
       _items.insert(0, offer);
+      _lastLoad = DateTime.now();
       notifyListeners();
     } catch (e) {
       loadError = 'فشل إضافة العرض: $e';

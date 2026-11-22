@@ -5,19 +5,33 @@ import '../services/supabase_service.dart';
 class ProductsController extends ChangeNotifier {
   final List<Product> _items = [];
   bool _loaded = false;
+  DateTime? _lastLoad;
+  String? loadError;
 
   List<Product> get items => List.unmodifiable(_items);
 
   Future<void> load() async {
-    if (_loaded) return;
+    final now = DateTime.now();
+    if (_loaded && _lastLoad != null && now.difference(_lastLoad!) < const Duration(seconds: 5)) return;
+    _lastLoad = now;
     try {
       final rows = await SupabaseService.fetchProducts();
       _items.clear();
-      _items.addAll(rows.map((r) => Product.fromJson(r)));
+      final errors = <String>[];
+      for (final r in rows) {
+        try {
+          _items.add(Product.fromJson(r));
+        } catch (e) {
+          errors.add('${r['id']}: $e');
+        }
+      }
+      loadError = errors.isEmpty ? null : 'تعذر قراءة ${errors.length} صف — الأول: ${errors.first}';
       _loaded = true;
       notifyListeners();
     } catch (e) {
+      loadError = 'فشل جلب المنتجات: $e';
       debugPrint('Load products error: $e');
+      notifyListeners();
     }
   }
 
@@ -25,9 +39,12 @@ class ProductsController extends ChangeNotifier {
     try {
       await SupabaseService.insertProduct(product.toJson());
       _items.add(product);
+      _lastLoad = DateTime.now();
       notifyListeners();
     } catch (e) {
+      loadError = 'فشل إضافة المنتج: $e';
       debugPrint('Add product error: $e');
+      notifyListeners();
     }
   }
 
@@ -39,7 +56,9 @@ class ProductsController extends ChangeNotifier {
       _items[index] = product;
       notifyListeners();
     } catch (e) {
+      loadError = 'فشل تعديل المنتج: $e';
       debugPrint('Update product error: $e');
+      notifyListeners();
     }
   }
 
@@ -49,7 +68,9 @@ class ProductsController extends ChangeNotifier {
       _items.removeWhere((p) => p.id == id);
       notifyListeners();
     } catch (e) {
+      loadError = 'فشل حذف المنتج: $e';
       debugPrint('Delete product error: $e');
+      notifyListeners();
     }
   }
 
