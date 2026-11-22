@@ -5,6 +5,7 @@ import '../../../../core/controllers/chat_controller.dart';
 import '../../../../core/models/message_model.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../admin_tools/admin_chat_order_screen.dart';
 
 class ChatScreen extends StatefulWidget {
   final String deliveryId;
@@ -200,29 +201,34 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget _buildOrderCard() {
     if (_order == null) return const SizedBox.shrink();
     final total = double.tryParse(_order!['total'].toString()) ?? 0;
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.receipt_long_outlined, color: Colors.white, size: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('طلب ${_order!['id']}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
-                const SizedBox(height: 2),
-                Text('الحالة: $_orderStatusLabel', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 10, color: Colors.white.withValues(alpha: 0.85))),
-              ],
+    return GestureDetector(
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AdminChatOrderScreen(orderId: _order!['id'] as String))),
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.receipt_long_outlined, color: Colors.white, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('طلب ${_order!['id']} — اضغط لعرض الفاتورة', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
+                  const SizedBox(height: 2),
+                  Text('الحالة: $_orderStatusLabel', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 10, color: Colors.white.withValues(alpha: 0.85))),
+                ],
+              ),
             ),
-          ),
-          Text('${total.toStringAsFixed(2)} ${AppConstants.currency}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white)),
-        ],
+            Text('${total.toStringAsFixed(2)} ${AppConstants.currency}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white)),
+            const SizedBox(width: 6),
+            const Icon(Icons.chevron_left, color: Colors.white70, size: 18),
+          ],
+        ),
       ),
     );
   }

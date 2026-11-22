@@ -7,6 +7,8 @@ import '../../../../core/controllers/products_controller.dart';
 import '../../../../core/controllers/settings_controller.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../admin_tools/admin_credit_screen.dart';
+import '../../../admin_tools/admin_seasonal_screen.dart';
 import '../../../auth/presentation/screens/admin_login_screen.dart';
 import '../../../drivers/presentation/screens/admin_drivers_screen.dart';
 import '../../../offers/presentation/screens/admin_offers_screen.dart';
@@ -38,9 +40,7 @@ class AdminOrdersScreen extends StatelessWidget {
     if (saved != null && context.mounted) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('تم حفظ رمز استلام المتجر.')),
-        );
+        ..showSnackBar(const SnackBar(content: Text('تم حفظ رمز استلام المتجر.')));
     }
   }
 
@@ -65,16 +65,9 @@ class AdminOrdersScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         elevation: 0,
-        title: const Text(
-          'لوحة الإدارة',
-          style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-        ),
+        title: const Text('لوحة الإدارة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.logout, color: AppColors.textSecondary),
-            tooltip: 'خروج',
-            onPressed: () => _logout(context),
-          ),
+          IconButton(icon: const Icon(Icons.logout, color: AppColors.textSecondary), tooltip: 'خروج', onPressed: () => _logout(context)),
         ],
       ),
       body: ListView(
@@ -83,25 +76,15 @@ class AdminOrdersScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [AppColors.primary, AppColors.primaryDark],
-                begin: AlignmentDirectional.topStart,
-                end: AlignmentDirectional.bottomEnd,
-              ),
+              gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  AppConstants.storeName,
-                  style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 20, fontWeight: FontWeight.w700, color: Colors.white),
-                ),
+                const Text(AppConstants.storeName, style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 20, fontWeight: FontWeight.w700, color: Colors.white)),
                 const SizedBox(height: 6),
-                Text(
-                  'إدارة المتجر فقط — الطلبات تُدار من دخول المندوب أو طلبات المتجر.',
-                  style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, color: Colors.white.withValues(alpha: 0.85), height: 1.5),
-                ),
+                Text('إدارة المتجر فقط — الطلبات تُدار من دخول المندوب أو طلبات المتجر.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, color: Colors.white.withValues(alpha: 0.85), height: 1.5)),
               ],
             ),
           ),
@@ -110,64 +93,43 @@ class AdminOrdersScreen extends StatelessWidget {
             icon: Icons.inventory_2_outlined,
             label: 'المنتجات والأصناف',
             note: 'إضافة وتعديل وحذف',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) => AdminProductsScreen(
-                  products: products,
-                  orders: orders,
-                  settings: settings,
-                ),
-              ),
-            ),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => AdminProductsScreen(products: products, orders: orders, settings: settings))),
+          ),
+          _MenuTile(
+            icon: Icons.view_carousel_outlined,
+            label: 'الأقسام والترتيب الموسمي',
+            note: 'المصدر الوحيد لأقسام التطبيق',
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => const AdminSeasonalScreen())),
           ),
           _MenuTile(
             icon: Icons.local_offer_outlined,
             label: 'العروض',
             note: 'إضافة وتعديل وحذف',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) => AdminOffersScreen(
-                  products: products,
-                  orders: orders,
-                  settings: settings,
-                  offers: offers,
-                ),
-              ),
-            ),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => AdminOffersScreen(products: products, orders: orders, settings: settings, offers: offers))),
           ),
           _MenuTile(
             icon: Icons.delivery_dining_outlined,
             label: 'المندوبين',
             note: 'إضافة وتعديل وحذف المندوبين',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) => AdminDriversScreen(drivers: drivers),
-              ),
-            ),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => AdminDriversScreen(drivers: drivers))),
+          ),
+          _MenuTile(
+            icon: Icons.account_balance_wallet_outlined,
+            label: 'دفتر الحسابات',
+            note: 'الآجل الموثق — للمدير فقط',
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => const AdminCreditScreen())),
           ),
           _MenuTile(
             icon: Icons.support_agent,
             label: 'الدعم والشكاوى',
             note: 'استقبال رسائل العملاء والرد عليها',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) => AdminSupportScreen(),
-              ),
-            ),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => AdminSupportScreen())),
           ),
           _MenuTile(
             icon: Icons.settings_outlined,
             label: 'إعدادات المتجر',
             note: 'الاسم والشعار والمعلومات',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) => AdminSettingsScreen(
-                  products: products,
-                  orders: orders,
-                  settings: settings,
-                ),
-              ),
-            ),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => AdminSettingsScreen(products: products, orders: orders, settings: settings))),
           ),
           _MenuTile(
             icon: Icons.lock_outline,
@@ -196,20 +158,13 @@ class _MenuTile extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.divider),
-        ),
+        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.divider)),
         child: Row(
           children: [
             Container(
               width: 36,
               height: 36,
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
-              ),
+              decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
               child: Icon(icon, size: 18, color: AppColors.primary),
             ),
             const SizedBox(width: 12),
@@ -309,10 +264,7 @@ class _PickupCodeDialogState extends State<_PickupCodeDialog> {
           : Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
-                  'هذا الرمز يُطلب عند فتح "طلبات المتجر" من شاشة الدخول. احفظه لدى موظفي الاستلام فقط.',
-                  style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, color: AppColors.textSecondary, height: 1.6),
-                ),
+                const Text('هذا الرمز يُطلب عند فتح "طلبات المتجر" من شاشة الدخول. احفظه لدى موظفي الاستلام فقط.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, color: AppColors.textSecondary, height: 1.6)),
                 const SizedBox(height: 14),
                 TextField(
                   controller: _controller,
@@ -322,14 +274,8 @@ class _PickupCodeDialogState extends State<_PickupCodeDialog> {
                     hintStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
                     filled: true,
                     fillColor: AppColors.background,
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: _error != null ? const Color(0xFFD32F2F) : AppColors.divider),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.primary),
-                    ),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: _error != null ? const Color(0xFFD32F2F) : AppColors.divider)),
+                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.primary)),
                   ),
                 ),
                 if (_error != null) ...[
@@ -339,10 +285,7 @@ class _PickupCodeDialogState extends State<_PickupCodeDialog> {
               ],
             ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('إلغاء', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary)),
-        ),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('إلغاء', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary))),
         TextButton(
           onPressed: _saving || _loading ? null : _save,
           child: _saving

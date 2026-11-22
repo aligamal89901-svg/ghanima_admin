@@ -1,14 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/theme/app_theme.dart';
 import 'admin_ui.dart';
 import 'admin_voice_orders_screen.dart';
 import 'admin_prep_screen.dart';
-import 'admin_credit_screen.dart';
-import 'admin_seasonal_screen.dart';
 import 'admin_fresh_queue_screen.dart';
-import 'admin_voice_settings_screen.dart';
 
 class AdminToolsHubScreen extends StatefulWidget {
   final int voiceCount;
@@ -23,6 +21,7 @@ class _AdminToolsHubScreenState extends State<AdminToolsHubScreen> {
   int _voice = 0;
   int _fresh = 0;
   int _active = 0;
+  String? _driverId;
   StreamSubscription? _vSub;
   StreamSubscription? _fSub;
   StreamSubscription? _oSub;
@@ -30,9 +29,25 @@ class _AdminToolsHubScreenState extends State<AdminToolsHubScreen> {
   @override
   void initState() {
     super.initState();
-    _vSub = _c.from('voice_orders').stream(primaryKey: ['id']).eq('status', 'pending').listen((r) => setState(() => _voice = r.length));
-    _fSub = _c.from('fresh_requests').stream(primaryKey: ['id']).eq('status', 'pending').listen((r) => setState(() => _fresh = r.length));
-    _oSub = _c.from('orders').stream(primaryKey: ['id']).inFilter('status', ['received', 'reviewing', 'preparing', 'ready']).listen((r) => setState(() => _active = r.length));
+    _init();
+  }
+
+  Future<void> _init() async {
+    final prefs = await SharedPreferences.getInstance();
+    _driverId = prefs.getString('driver_id');
+    if (!mounted) return;
+    var vq = _c.from('voice_orders').stream(primaryKey: ['id']).eq('status', 'pending');
+    var fq = _c.from('fresh_requests').stream(primaryKey: ['id']).eq('status', 'pending');
+    if (_driverId != null) {
+      vq = vq.eq('driver_id', _driverId!);
+      fq = fq.eq('driver_id', _driverId!);
+    } else {
+      vq = vq.isFilter('driver_id', null);
+      fq = fq.isFilter('driver_id', null);
+    }
+    _vSub = vq.listen((r) { if (mounted) setState(() => _voice = r.length); });
+    _fSub = fq.listen((r) { if (mounted) setState(() => _fresh = r.length); });
+    _oSub = _c.from('orders').stream(primaryKey: ['id']).inFilter('status', ['received', 'reviewing', 'preparing', 'ready']).listen((r) { if (mounted) setState(() => _active = r.length); });
   }
 
   @override
@@ -69,29 +84,14 @@ class _AdminToolsHubScreenState extends State<AdminToolsHubScreen> {
   Widget build(BuildContext context) {
     return AdminUi.scaffold(
       title: 'مركز العمليات',
-      actions: [
-        Stack(clipBehavior: Clip.none, children: [
-          IconButton(icon: Icon(Icons.mic_none, color: AppColors.primary), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminVoiceOrdersScreen()))),
-          if (_voice > 0) Positioned(top: 4, right: 4, child: AdminUi.badge(_voice)),
-        ]),
-        Stack(clipBehavior: Clip.none, children: [
-          IconButton(icon: Icon(Icons.photo_camera_outlined, color: AppColors.primary), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminFreshQueueScreen()))),
-          if (_fresh > 0) Positioned(top: 4, right: 4, child: AdminUi.badge(_fresh)),
-        ]),
-      ],
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
         children: [
-          _section('الوارد'),
+          _section('الوارد الموجه إليك'),
           _tile(icon: Icons.mic_none, title: 'الطلبات الصوتية', sub: 'استمع وجهز نيابة عن العميل', screen: const AdminVoiceOrdersScreen(), badge: _voice),
           _tile(icon: Icons.photo_camera_outlined, title: 'صور الطازج', sub: 'صوّر الصنف وأرسله للعميل', screen: const AdminFreshQueueScreen(), badge: _fresh),
           _section('التجهيز والفواتير'),
           _tile(icon: Icons.inventory_2_outlined, title: 'تجهيز الطلبات', sub: 'حدد المتوفر وأصدر الفاتورة النهائية', screen: const AdminPrepScreen(), badge: _active),
-          _section('المالية'),
-          _tile(icon: Icons.account_balance_wallet_outlined, title: 'دفتر الحساب', sub: 'فعّل الآجل وحدد الحدود وصفِّ', screen: const AdminCreditScreen()),
-          _section('المتجر'),
-          _tile(icon: Icons.view_carousel_outlined, title: 'الترتيب الموسمي', sub: 'ارفع الأقسام حسب الجو والوقت', screen: const AdminSeasonalScreen()),
-          _tile(icon: Icons.route_outlined, title: 'توجيه الصوتيات', sub: 'من يستقبل الطلبات الصوتية', screen: const AdminVoiceSettingsScreen()),
         ],
       ),
     );

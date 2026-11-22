@@ -5,6 +5,7 @@ import '../../../../core/controllers/offers_controller.dart';
 import '../../../../core/controllers/orders_controller.dart';
 import '../../../../core/controllers/products_controller.dart';
 import '../../../../core/controllers/settings_controller.dart';
+import '../../../../core/services/admin_bridge.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../chat/presentation/screens/driver_login_screen.dart';
 import '../../../orders/presentation/screens/admin_orders_screen.dart';
@@ -35,7 +36,14 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
   bool _error = false;
 
   @override
+  void initState() {
+    super.initState();
+    AdminBridge.dockVisible.value = true;
+  }
+
+  @override
   void dispose() {
+    AdminBridge.dockVisible.value = false;
     _pinController.dispose();
     super.dispose();
   }
@@ -187,6 +195,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                 ),
               ),
             ),
+            const SizedBox(height: 80),
           ],
         ),
       ),
