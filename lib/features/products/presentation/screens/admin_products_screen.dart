@@ -53,47 +53,16 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
-          'حذف المنتج',
-          style: TextStyle(
-            fontFamily: AppTextStyles.fontFamily,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        content: Text(
-          'هل تريد حذف «${product.name}» نهائيًا؟',
-          style: const TextStyle(
-            fontFamily: AppTextStyles.fontFamily,
-            fontSize: 13,
-            color: AppColors.textSecondary,
-          ),
-        ),
+        title: const Text('حذف المنتج', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+        content: Text('هل تريد حذف «${product.name}» نهائيًا؟', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary)),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text(
-              'تراجع',
-              style: TextStyle(
-                fontFamily: AppTextStyles.fontFamily,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('تراجع', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary))),
           TextButton(
             onPressed: () {
               Navigator.of(dialogContext).pop();
               widget.products.delete(product.id);
             },
-            child: const Text(
-              'حذف',
-              style: TextStyle(
-                fontFamily: AppTextStyles.fontFamily,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFFD32F2F),
-              ),
-            ),
+            child: const Text('حذف', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontWeight: FontWeight.w700, color: Color(0xFFD32F2F))),
           ),
         ],
       ),
@@ -107,25 +76,13 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         elevation: 0,
-        title: const Text(
-          'المنتجات',
-          style: TextStyle(
-            fontFamily: AppTextStyles.fontFamily,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
-        ),
+        title: const Text('المنتجات', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
         actions: [
           IconButton(
             icon: const Icon(Icons.settings_outlined, color: AppColors.primary),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (context) => AdminSettingsScreen(
-                  products: widget.products,
-                  orders: widget.orders,
-                  settings: widget.settings,
-                ),
+                builder: (context) => AdminSettingsScreen(products: widget.products, orders: widget.orders, settings: widget.settings),
               ),
             ),
           ),
@@ -133,12 +90,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         backgroundColor: AppColors.primary,
-        onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (context) =>
-                ProductFormScreen(products: widget.products, product: null),
-          ),
-        ),
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => ProductFormScreen(products: widget.products, product: null))),
         child: const Icon(Icons.add, color: Colors.white),
       ),
       body: ListenableBuilder(
@@ -146,16 +98,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
         builder: (context, child) {
           final items = widget.products.items;
           if (items.isEmpty) {
-            return const Center(
-              child: Text(
-                'لا توجد منتجات، أضف أول منتج بزر +.',
-                style: TextStyle(
-                  fontFamily: AppTextStyles.fontFamily,
-                  fontSize: 14,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            );
+            return const Center(child: Text('لا توجد منتجات، أضف أول منتج بزر +.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textSecondary)));
           }
           return ListView.separated(
             padding: const EdgeInsets.all(16),
@@ -165,11 +108,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
               final product = items[index];
               return Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.divider),
-                ),
+                decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.divider)),
                 child: Row(
                   children: [
                     _productThumb(product),
@@ -178,38 +117,16 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            product.name,
-                            style: const TextStyle(
-                              fontFamily: AppTextStyles.fontFamily,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
+                          Text(product.name, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
                           const SizedBox(height: 2),
-                          Text(
-                            '${product.price.toStringAsFixed(2)} ${AppConstants.currency} • ${_catName(product.categoryId)}',
-                            style: const TextStyle(
-                              fontFamily: AppTextStyles.fontFamily,
-                              fontSize: 11,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
+                          Text('${product.price.toStringAsFixed(2)} ${AppConstants.currency} • ${_catName(product.categoryId)}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
                         ],
                       ),
                     ),
                     IconButton(
                       icon: const Icon(Icons.edit_outlined, size: 20),
                       color: AppColors.primary,
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) => ProductFormScreen(
-                            products: widget.products,
-                            product: product,
-                          ),
-                        ),
-                      ),
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => ProductFormScreen(products: widget.products, product: product))),
                     ),
                     IconButton(
                       icon: const Icon(Icons.delete_outline, size: 20),
@@ -227,24 +144,29 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
   }
 
   Widget _productThumb(Product product) {
-    if (product.imageUrl != null && product.imageUrl!.isNotEmpty) {
+    final url = product.imageUrl;
+    if (url != null && url.startsWith('http')) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(12),
-        child: Image.memory(
-          base64Decode(product.imageUrl!),
-          width: 56,
-          height: 56,
-          fit: BoxFit.cover,
-        ),
+        child: Image.network(url, width: 56, height: 56, fit: BoxFit.cover, errorBuilder: (_, _, _) => _thumbFallback()),
       );
     }
+    if (url != null && url.isNotEmpty) {
+      try {
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Image.memory(base64Decode(url), width: 56, height: 56, fit: BoxFit.cover, errorBuilder: (_, _, _) => _thumbFallback()),
+        );
+      } catch (_) {}
+    }
+    return _thumbFallback();
+  }
+
+  Widget _thumbFallback() {
     return Container(
       width: 56,
       height: 56,
-      decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(12),
-      ),
+      decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(12)),
       child: Icon(Icons.shopping_bag_outlined, color: AppColors.primary, size: 26),
     );
   }
@@ -294,11 +216,6 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       final list = <Map<String, String>>[
         for (final id in order) {'id': id, 'name': (names[id] as String?) ?? id},
       ];
-      if (list.isEmpty) {
-        for (final c in AdminDefaults.categories) {
-          list.add({'id': c.id, 'name': c.name});
-        }
-      }
       if (mounted) {
         setState(() {
           _cats = list;
@@ -308,14 +225,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           }
         });
       }
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _cats = [for (final c in AdminDefaults.categories) {'id': c.id, 'name': c.name}];
-          _categoryId ??= _cats.isNotEmpty ? _cats.first['id'] : null;
-        });
-      }
-    }
+    } catch (_) {}
   }
 
   @override
@@ -329,11 +239,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
 
   Future<void> _pickImage() async {
     final picker = ImagePicker();
-    final file = await picker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 60,
-      maxWidth: 512,
-    );
+    final file = await picker.pickImage(source: ImageSource.gallery, imageQuality: 60, maxWidth: 512);
     if (file == null) return;
     final bytes = await file.readAsBytes();
     setState(() => _imageBase64 = base64Encode(bytes));
@@ -349,7 +255,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       return;
     }
     if (_categoryId == null) {
-      setState(() => _errorText = 'اختر القسم الذي يظهر فيه المنتج.');
+      setState(() => _errorText = 'اختر القسم الذي يظهر فيه المنتج (أضف أقساماً من صفحة الأقسام أولاً).');
       return;
     }
 
@@ -371,6 +277,30 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     Navigator.of(context).pop();
   }
 
+  Widget _imagePreview() {
+    final url = _imageBase64;
+    if (url != null && url.startsWith('http')) {
+      return ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => _imagePlaceholder()));
+    }
+    if (url != null && url.isNotEmpty) {
+      try {
+        return ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.memory(base64Decode(url), fit: BoxFit.cover, errorBuilder: (_, _, _) => _imagePlaceholder()));
+      } catch (_) {}
+    }
+    return _imagePlaceholder();
+  }
+
+  Widget _imagePlaceholder() {
+    return const Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(Icons.add_photo_alternate_outlined, size: 36, color: AppColors.textSecondary),
+        SizedBox(height: 8),
+        Text('إضافة صورة المنتج', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary)),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -378,15 +308,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         elevation: 0,
-        title: Text(
-          widget.product == null ? 'إضافة منتج' : 'تعديل منتج',
-          style: const TextStyle(
-            fontFamily: AppTextStyles.fontFamily,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
-        ),
+        title: Text(widget.product == null ? 'إضافة منتج' : 'تعديل منتج', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -396,35 +318,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
             child: Container(
               height: 180,
               width: double.infinity,
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.divider),
-              ),
-              child: _imageBase64 != null
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: Image.memory(
-                        base64Decode(_imageBase64!),
-                        fit: BoxFit.cover,
-                      ),
-                    )
-                  : const Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.add_photo_alternate_outlined,
-                            size: 36, color: AppColors.textSecondary),
-                        SizedBox(height: 8),
-                        Text(
-                          'إضافة صورة المنتج',
-                          style: TextStyle(
-                            fontFamily: AppTextStyles.fontFamily,
-                            fontSize: 13,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
+              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.divider)),
+              child: _imagePreview(),
             ),
           ),
           const SizedBox(height: 16),
@@ -436,11 +331,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.divider),
-            ),
+            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.divider)),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
                 value: _categoryId,
@@ -450,33 +341,22 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   for (final category in _cats)
                     DropdownMenuItem(
                       value: category['id'],
-                      child: Text(
-                        category['name']!,
-                        style: const TextStyle(
-                          fontFamily: AppTextStyles.fontFamily,
-                          fontSize: 14,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
+                      child: Text(category['name']!, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textPrimary)),
                     ),
                 ],
                 onChanged: (value) => setState(() => _categoryId = value),
               ),
             ),
           ),
+          if (_cats.isEmpty) ...[
+            const SizedBox(height: 8),
+            Text('لا أقسام بعد — أضفها من لوحة الإدارة ← الأقسام والترتيب الموسمي.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.secondary)),
+          ],
           const SizedBox(height: 12),
           _field(_descriptionController, 'الوصف', lines: 3),
           if (_errorText != null) ...[
             const SizedBox(height: 8),
-            Text(
-              _errorText!,
-              style: const TextStyle(
-                fontFamily: AppTextStyles.fontFamily,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFFD32F2F),
-              ),
-            ),
+            Text(_errorText!, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFD32F2F))),
           ],
           const SizedBox(height: 20),
           GestureDetector(
@@ -484,23 +364,11 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
             child: Container(
               height: 52,
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppColors.primary, AppColors.primaryDark],
-                  begin: AlignmentDirectional.topStart,
-                  end: AlignmentDirectional.bottomEnd,
-                ),
+                gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
                 borderRadius: BorderRadius.circular(14),
               ),
               alignment: Alignment.center,
-              child: const Text(
-                'حفظ',
-                style: TextStyle(
-                  fontFamily: AppTextStyles.fontFamily,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                ),
-              ),
+              child: const Text('حفظ', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
             ),
           ),
         ],
@@ -508,36 +376,19 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     );
   }
 
-  Widget _field(
-    TextEditingController controller,
-    String hint, {
-    TextInputType? keyboard,
-    int lines = 1,
-  }) {
+  Widget _field(TextEditingController controller, String hint, {TextInputType? keyboard, int lines = 1}) {
     return TextField(
       controller: controller,
       keyboardType: keyboard,
       maxLines: lines,
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(
-          fontFamily: AppTextStyles.fontFamily,
-          color: AppColors.textSecondary,
-        ),
+        hintStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
         filled: true,
         fillColor: AppColors.surface,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: AppColors.divider),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.primary),
-        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AppColors.divider)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AppColors.primary)),
       ),
     );
   }
