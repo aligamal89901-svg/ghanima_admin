@@ -55,7 +55,13 @@ class _ImageFrame extends StatelessWidget {
                   ),
                 ),
                 Container(color: AppColors.surface.withValues(alpha: 0.62)),
-                Padding(padding: EdgeInsets.all(size * 0.08), child: _raw(BoxFit.contain)),
+                Padding(
+                  padding: EdgeInsets.all(size * 0.08),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(radius * 0.8),
+                    child: _raw(BoxFit.contain),
+                  ),
+                ),
               ])
             : _icon(),
       ),
@@ -336,7 +342,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 ]),
                 const SizedBox(height: 6),
                 Text(
-                  'المقاس الموصى به: مربع 1024×1024 أو أكبر، المنتج في المنتصف ويشغل ~80% من المساحة، خلفية سادة أو شفافة.\nالمعاينة أعلاه هي نفس إطار العرض في تطبيق العميل: المنتج يظهر كاملاً (contain) فوق خلفية ضبابية من نفس الصورة — لا قصّ للمنتج أبداً.\nالصور الطولية أو العرضية تعمل أيضاً: يُحتوى المنتج كاملاً وتُملأ المساحة بالخلفية الضبابية.',
+                  'المقاس الموصى به: مربع 1024×1024 أو أكبر، المنتج في المنتصف ويشغل ~80% من المساحة، خلفية سادة أو شفافة.\nالمعاينة أعلاه هي نفس إطار العرض في تطبيق العميل: المنتج يظهر كاملاً (contain) بحواف منحنية فوق خلفية ضبابية من نفس الصورة — لا قصّ للمنتج أبداً.\nالصور الطولية أو العرضية تعمل أيضاً: يُحتوى المنتج كاملاً وتُملأ المساحة بالخلفية الضبابية.',
                   style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11.5, height: 1.7, color: AppColors.textSecondary),
                 ),
               ],

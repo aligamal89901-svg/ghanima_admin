@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/controllers/offers_controller.dart';
 import '../../../../core/controllers/orders_controller.dart';
 import '../../../../core/controllers/products_controller.dart';
@@ -19,7 +19,7 @@ const List<List<int>> _gradients = [
   [0xFF6B7280, 0xFF374151],
 ];
 
-class AdminOffersScreen extends StatelessWidget {
+class AdminOffersScreen extends StatefulWidget {
   final ProductsController products;
   final OrdersController orders;
   final SettingsController settings;
@@ -33,6 +33,29 @@ class AdminOffersScreen extends StatelessWidget {
     required this.offers,
   });
 
+  @override
+  State<AdminOffersScreen> createState() => _AdminOffersScreenState();
+}
+
+class _AdminOffersScreenState extends State<AdminOffersScreen> {
+  Map<String, String> _names = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadNames();
+  }
+
+  Future<void> _loadNames() async {
+    try {
+      final s = await Supabase.instance.client.from('store_settings').select('category_names').maybeSingle();
+      final m = Map<String, dynamic>.from((s?['category_names'] as Map?) ?? {});
+      if (mounted) setState(() => _names = {for (final e in m.entries) e.key: e.value as String});
+    } catch (_) {}
+  }
+
+  String _catName(String id) => _names[id] ?? AdminDefaults.categories.where((c) => c.id == id).map((c) => c.name).firstOrNull ?? id;
+
   String _endLabel(DateTime endAt) {
     final hour = endAt.hour.toString().padLeft(2, '0');
     final minute = endAt.minute.toString().padLeft(2, '0');
@@ -45,47 +68,16 @@ class AdminOffersScreen extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
-          'حذف العرض',
-          style: TextStyle(
-            fontFamily: AppTextStyles.fontFamily,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        content: Text(
-          'هل تريد حذف «${offer.title}» نهائيًا؟',
-          style: const TextStyle(
-            fontFamily: AppTextStyles.fontFamily,
-            fontSize: 13,
-            color: AppColors.textSecondary,
-          ),
-        ),
+        title: const Text('حذف العرض', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+        content: Text('هل تريد حذف «${offer.title}» نهائيًا؟', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary)),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text(
-              'تراجع',
-              style: TextStyle(
-                fontFamily: AppTextStyles.fontFamily,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('تراجع', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary))),
           TextButton(
             onPressed: () {
               Navigator.of(dialogContext).pop();
-              offers.delete(offer.id);
+              widget.offers.delete(offer.id);
             },
-            child: const Text(
-              'حذف',
-              style: TextStyle(
-                fontFamily: AppTextStyles.fontFamily,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFFD32F2F),
-              ),
-            ),
+            child: const Text('حذف', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontWeight: FontWeight.w700, color: Color(0xFFD32F2F))),
           ),
         ],
       ),
@@ -94,212 +86,126 @@ class AdminOffersScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final categoryById = {
-      for (final category in AdminDefaults.categories) category.id: category,
-    };
-
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         elevation: 0,
-        title: const Text(
-          'إدارة العروض',
-          style: TextStyle(
-            fontFamily: AppTextStyles.fontFamily,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
-        ),
+        title: const Text('إدارة العروض', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
         actions: [
           IconButton(
+            icon: const Icon(Icons.refresh_rounded, color: AppColors.primary),
+            tooltip: 'إعادة الجلب',
+            onPressed: () => widget.offers.load(),
+          ),
+          IconButton(
             icon: const Icon(Icons.inventory_2_outlined, color: AppColors.primary),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) => AdminProductsScreen(
-                  products: products,
-                  orders: orders,
-                  settings: settings,
-                ),
-              ),
-            ),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => AdminProductsScreen(products: widget.products, orders: widget.orders, settings: widget.settings))),
           ),
           IconButton(
             icon: const Icon(Icons.settings_outlined, color: AppColors.primary),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) => AdminSettingsScreen(
-                  products: products,
-                  orders: orders,
-                  settings: settings,
-                ),
-              ),
-            ),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => AdminSettingsScreen(products: widget.products, orders: widget.orders, settings: widget.settings))),
           ),
         ],
       ),
       floatingActionButton: FloatingActionButton(
         backgroundColor: AppColors.primary,
-        onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (context) => OfferFormScreen(offers: offers, offer: null),
-          ),
-        ),
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => OfferFormScreen(offers: widget.offers, offer: null))),
         child: const Icon(Icons.add, color: Colors.white),
       ),
       body: ListenableBuilder(
-        listenable: offers,
+        listenable: widget.offers,
         builder: (context, child) {
-          final items = offers.items;
-          if (items.isEmpty) {
-            return const Center(
-              child: Text(
-                'لا توجد عروض، أضف أول عرض بزر +.',
-                style: TextStyle(
-                  fontFamily: AppTextStyles.fontFamily,
-                  fontSize: 14,
-                  color: AppColors.textSecondary,
+          final items = widget.offers.items;
+          final err = widget.offers.loadError;
+          return Column(
+            children: [
+              if (err != null)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD32F2F).withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFD32F2F).withValues(alpha: 0.4)),
+                  ),
+                  child: Row(children: [
+                    const Icon(Icons.error_outline, size: 18, color: Color(0xFFD32F2F)),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(err, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFFD32F2F)))),
+                  ]),
                 ),
-              ),
-            );
-          }
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: items.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              final offer = items[index];
-              final category = categoryById[offer.categoryId];
-              return Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.divider),
-                ),
-                child: Column(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: Container(
-                        height: 150,
-                        width: double.infinity,
+              Expanded(
+                child: items.isEmpty
+                    ? const Center(child: Text('لا توجد عروض، أضف أول عرض بزر +.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textSecondary)))
+                    : ListView.separated(
                         padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [offer.startColor, offer.endColor],
-                            begin: AlignmentDirectional.topStart,
-                            end: AlignmentDirectional.bottomEnd,
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
+                        itemCount: items.length,
+                        separatorBuilder: (context, index) => const SizedBox(height: 12),
+                        itemBuilder: (context, index) {
+                          final offer = items[index];
+                          return Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.divider)),
+                            child: Column(
                               children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.25),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    offer.badge,
-                                    style: const TextStyle(
-                                      fontFamily: AppTextStyles.fontFamily,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.white,
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(16),
+                                  child: Container(
+                                    height: 150,
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.all(16),
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(colors: [offer.startColor, offer.endColor], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(8)),
+                                              child: Text(offer.badge, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 10, fontWeight: FontWeight.w600, color: Colors.white)),
+                                            ),
+                                            const Spacer(),
+                                            Text('-${offer.discountPercent}٪', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white)),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(offer.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white)),
+                                        const SizedBox(height: 4),
+                                        Text(offer.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: Colors.white.withValues(alpha: 0.85))),
+                                        const Spacer(),
+                                        Text('ينتهي: ${_endLabel(offer.endAt)}', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 10, color: Colors.white.withValues(alpha: 0.75))),
+                                      ],
                                     ),
                                   ),
                                 ),
-                                const Spacer(),
-                                Text(
-                                  '-${offer.discountPercent}٪',
-                                  style: const TextStyle(
-                                    fontFamily: AppTextStyles.fontFamily,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w800,
-                                    color: Colors.white,
-                                  ),
+                                const SizedBox(height: 10),
+                                Row(
+                                  children: [
+                                    Expanded(child: Text(_catName(offer.categoryId), style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary))),
+                                    IconButton(
+                                      icon: const Icon(Icons.edit_outlined, size: 20),
+                                      color: AppColors.primary,
+                                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => OfferFormScreen(offers: widget.offers, offer: offer))),
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(Icons.delete_outline, size: 20),
+                                      color: const Color(0xFFD32F2F),
+                                      onPressed: () => _confirmDelete(context, offer),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 8),
-                            Text(
-                              offer.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontFamily: AppTextStyles.fontFamily,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              offer.subtitle,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: AppTextStyles.fontFamily,
-                                fontSize: 11,
-                                color: Colors.white.withValues(alpha: 0.85),
-                              ),
-                            ),
-                            const Spacer(),
-                            Text(
-                              'ينتهي: ${_endLabel(offer.endAt)}',
-                              style: TextStyle(
-                                fontFamily: AppTextStyles.fontFamily,
-                                fontSize: 10,
-                                color: Colors.white.withValues(alpha: 0.75),
-                              ),
-                            ),
-                          ],
-                        ),
+                          );
+                        },
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            category?.name ?? 'صنف محذوف',
-                            style: const TextStyle(
-                              fontFamily: AppTextStyles.fontFamily,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.edit_outlined, size: 20),
-                          color: AppColors.primary,
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (context) => OfferFormScreen(
-                                offers: offers,
-                                offer: offer,
-                              ),
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline, size: 20),
-                          color: const Color(0xFFD32F2F),
-                          onPressed: () => _confirmDelete(context, offer),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            },
+              ),
+            ],
           );
         },
       ),
@@ -328,6 +234,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
   DateTime? _endDate;
   TimeOfDay? _endTime;
   String? _errorText;
+  List<Map<String, String>> _cats = [];
 
   @override
   void initState() {
@@ -339,16 +246,46 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
       _badgeController.text = offer.badge;
       _discountController.text = offer.discountPercent.toString();
       _categoryId = offer.categoryId;
-      _gradientIndex = _gradients.indexWhere(
-        (g) => g[0] == offer.colorStart && g[1] == offer.colorEnd,
-      );
+      _gradientIndex = _gradients.indexWhere((g) => g[0] == offer.colorStart && g[1] == offer.colorEnd);
       if (_gradientIndex == -1) _gradientIndex = 0;
       _endDate = offer.endAt;
       _endTime = TimeOfDay(hour: offer.endAt.hour, minute: offer.endAt.minute);
     } else {
-      _categoryId = AdminDefaults.categories.first.id;
       _endDate = DateTime.now().add(const Duration(days: 1));
       _endTime = const TimeOfDay(hour: 21, minute: 0);
+    }
+    _loadCats();
+  }
+
+  Future<void> _loadCats() async {
+    try {
+      final s = await Supabase.instance.client.from('store_settings').select('category_order,category_names').maybeSingle();
+      final order = List<String>.from((s?['category_order'] as List?) ?? []);
+      final names = Map<String, dynamic>.from((s?['category_names'] as Map?) ?? {});
+      final list = <Map<String, String>>[
+        for (final id in order) {'id': id, 'name': (names[id] as String?) ?? id},
+      ];
+      if (list.isEmpty) {
+        for (final c in AdminDefaults.categories) {
+          list.add({'id': c.id, 'name': c.name});
+        }
+      }
+      if (mounted) {
+        setState(() {
+          _cats = list;
+          _categoryId ??= list.isNotEmpty ? list.first['id'] : null;
+          if (_categoryId != null && !list.any((c) => c['id'] == _categoryId)) {
+            list.add({'id': _categoryId!, 'name': (names[_categoryId] as String?) ?? _categoryId!});
+          }
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _cats = [for (final c in AdminDefaults.categories) {'id': c.id, 'name': c.name}];
+          _categoryId ??= _cats.isNotEmpty ? _cats.first['id'] : null;
+        });
+      }
     }
   }
 
@@ -387,24 +324,18 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
       setState(() => _errorText = 'أدخل عنوانًا ونسبة خصم بين 1 و 99.');
       return;
     }
+    if (_endDate == null || _endTime == null) {
+      setState(() => _errorText = 'حدد تاريخ ووقت نهاية العرض.');
+      return;
+    }
 
-    final endAt = DateTime(
-      _endDate!.year,
-      _endDate!.month,
-      _endDate!.day,
-      _endTime!.hour,
-      _endTime!.minute,
-    );
+    final endAt = DateTime(_endDate!.year, _endDate!.month, _endDate!.day, _endTime!.hour, _endTime!.minute);
 
     final offer = OfferModel(
       id: widget.offer?.id ?? widget.offers.nextId(),
       title: title,
-      subtitle: _subtitleController.text.trim().isEmpty
-          ? 'خصم لفترة محدودة.'
-          : _subtitleController.text.trim(),
-      badge: _badgeController.text.trim().isEmpty
-          ? 'عرض'
-          : _badgeController.text.trim(),
+      subtitle: _subtitleController.text.trim().isEmpty ? 'خصم لفترة محدودة.' : _subtitleController.text.trim(),
+      badge: _badgeController.text.trim().isEmpty ? 'عرض' : _badgeController.text.trim(),
       discountPercent: discount,
       categoryId: _categoryId ?? AdminDefaults.categories.first.id,
       colorStart: _gradients[_gradientIndex][0],
@@ -427,15 +358,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         elevation: 0,
-        title: Text(
-          widget.offer == null ? 'إضافة عرض' : 'تعديل عرض',
-          style: const TextStyle(
-            fontFamily: AppTextStyles.fontFamily,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
-        ),
+        title: Text(widget.offer == null ? 'إضافة عرض' : 'تعديل عرض', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -446,47 +369,25 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
           const SizedBox(height: 12),
           Row(
             children: [
-              Expanded(
-                child: _field(_badgeController, 'الشارة (مثال: عرض اليوم)'),
-              ),
+              Expanded(child: _field(_badgeController, 'الشارة (مثال: عرض اليوم)')),
               const SizedBox(width: 12),
-              Expanded(
-                child: _field(
-                  _discountController,
-                  'نسبة الخصم ٪',
-                  keyboard: TextInputType.text,
-                  formatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(2),
-                  ],
-                ),
-              ),
+              Expanded(child: _field(_discountController, 'نسبة الخصم ٪', keyboard: TextInputType.number)),
             ],
           ),
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.divider),
-            ),
+            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.divider)),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
                 value: _categoryId,
                 isExpanded: true,
+                hint: Text('اختر القسم', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textSecondary)),
                 items: [
-                  for (final category in AdminDefaults.categories)
+                  for (final category in _cats)
                     DropdownMenuItem(
-                      value: category.id,
-                      child: Text(
-                        category.name,
-                        style: const TextStyle(
-                          fontFamily: AppTextStyles.fontFamily,
-                          fontSize: 14,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
+                      value: category['id'],
+                      child: Text(category['name']!, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textPrimary)),
                     ),
                 ],
                 onChanged: (value) => setState(() => _categoryId = value),
@@ -494,15 +395,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'لون البطاقة',
-            style: TextStyle(
-              fontFamily: AppTextStyles.fontFamily,
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-            ),
-          ),
+          const Text('لون البطاقة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -515,39 +408,17 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          Color(_gradients[i][0]),
-                          Color(_gradients[i][1]),
-                        ],
-                        begin: AlignmentDirectional.topStart,
-                        end: AlignmentDirectional.bottomEnd,
-                      ),
+                      gradient: LinearGradient(colors: [Color(_gradients[i][0]), Color(_gradients[i][1])], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: i == _gradientIndex
-                            ? AppColors.primary
-                            : Colors.transparent,
-                        width: 3,
-                      ),
+                      border: Border.all(color: i == _gradientIndex ? AppColors.primary : Colors.transparent, width: 3),
                     ),
-                    child: i == _gradientIndex
-                        ? const Icon(Icons.check, color: Colors.white, size: 18)
-                        : null,
+                    child: i == _gradientIndex ? const Icon(Icons.check, color: Colors.white, size: 18) : null,
                   ),
                 ),
             ],
           ),
           const SizedBox(height: 16),
-          const Text(
-            'نهاية العرض',
-            style: TextStyle(
-              fontFamily: AppTextStyles.fontFamily,
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-            ),
-          ),
+          const Text('نهاية العرض', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -556,26 +427,13 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
                   onTap: _pickDate,
                   child: Container(
                     height: 48,
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.divider),
-                    ),
+                    decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.divider)),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.calendar_today_outlined,
-                            size: 16, color: AppColors.primary),
+                        const Icon(Icons.calendar_today_outlined, size: 16, color: AppColors.primary),
                         const SizedBox(width: 8),
-                        Text(
-                          '${_endDate!.day}/${_endDate!.month}/${_endDate!.year}',
-                          style: const TextStyle(
-                            fontFamily: AppTextStyles.fontFamily,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
+                        Text('${_endDate?.day ?? '-'}/${_endDate?.month ?? '-'}/${_endDate?.year ?? '-'}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
                       ],
                     ),
                   ),
@@ -587,27 +445,13 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
                   onTap: _pickTime,
                   child: Container(
                     height: 48,
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.divider),
-                    ),
+                    decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.divider)),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.access_time,
-                            size: 16, color: AppColors.primary),
+                        const Icon(Icons.access_time, size: 16, color: AppColors.primary),
                         const SizedBox(width: 8),
-                        Text(
-                          '${_endTime!.hour.toString().padLeft(2, '0')}:${_endTime!.minute.toString().padLeft(2, '0')}',
-                          textDirection: TextDirection.ltr,
-                          style: const TextStyle(
-                            fontFamily: AppTextStyles.fontFamily,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
+                        Text('${(_endTime?.hour ?? 21).toString().padLeft(2, '0')}:${(_endTime?.minute ?? 0).toString().padLeft(2, '0')}', textDirection: TextDirection.ltr, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
                       ],
                     ),
                   ),
@@ -617,15 +461,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
           ),
           if (_errorText != null) ...[
             const SizedBox(height: 8),
-            Text(
-              _errorText!,
-              style: const TextStyle(
-                fontFamily: AppTextStyles.fontFamily,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFFD32F2F),
-              ),
-            ),
+            Text(_errorText!, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFD32F2F))),
           ],
           const SizedBox(height: 20),
           GestureDetector(
@@ -633,23 +469,11 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
             child: Container(
               height: 52,
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppColors.primary, AppColors.primaryDark],
-                  begin: AlignmentDirectional.topStart,
-                  end: AlignmentDirectional.bottomEnd,
-                ),
+                gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
                 borderRadius: BorderRadius.circular(14),
               ),
               alignment: Alignment.center,
-              child: const Text(
-                'حفظ العرض',
-                style: TextStyle(
-                  fontFamily: AppTextStyles.fontFamily,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                ),
-              ),
+              child: const Text('حفظ العرض', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
             ),
           ),
         ],
@@ -657,38 +481,20 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
     );
   }
 
-  Widget _field(
-    TextEditingController controller,
-    String hint, {
-    TextInputType? keyboard,
-    int lines = 1,
-    List<TextInputFormatter>? formatters,
-  }) {
+  Widget _field(TextEditingController controller, String hint, {TextInputType? keyboard, int lines = 1}) {
     return TextField(
       controller: controller,
       keyboardType: keyboard,
       maxLines: lines,
-      inputFormatters: formatters ?? const [],
+      style: const TextStyle(fontFamily: AppTextStyles.fontFamily),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(
-          fontFamily: AppTextStyles.fontFamily,
-          color: AppColors.textSecondary,
-        ),
+        hintStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
         filled: true,
         fillColor: AppColors.surface,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: AppColors.divider),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.primary),
-        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AppColors.divider)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AppColors.primary)),
       ),
     );
   }

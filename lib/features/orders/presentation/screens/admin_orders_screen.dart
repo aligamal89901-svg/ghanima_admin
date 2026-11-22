@@ -200,6 +200,7 @@ class _PickupCodeDialogState extends State<_PickupCodeDialog> {
   bool _loading = true;
   bool _saving = false;
   String? _error;
+  String _current = '';
 
   @override
   void initState() {
@@ -212,6 +213,7 @@ class _PickupCodeDialogState extends State<_PickupCodeDialog> {
       final code = await SupabaseService.fetchStorePickupCode();
       if (!mounted) return;
       setState(() {
+        _current = code ?? '';
         _controller.text = code ?? '';
         _loading = false;
       });
@@ -263,9 +265,25 @@ class _PickupCodeDialogState extends State<_PickupCodeDialog> {
           ? const SizedBox(height: 60, child: Center(child: CircularProgressIndicator()))
           : Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('هذا الرمز يُطلب عند فتح "طلبات المتجر" من شاشة الدخول. احفظه لدى موظفي الاستلام فقط.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, color: AppColors.textSecondary, height: 1.6)),
                 const SizedBox(height: 14),
+                if (_current.isNotEmpty) ...[
+                  const Text('الرمز الحالي (اضغط مطولاً للنسخ):', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+                  const SizedBox(height: 6),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.divider)),
+                    child: SelectableText(
+                      _current,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.primary, letterSpacing: 2),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                ],
                 TextField(
                   controller: _controller,
                   textAlign: TextAlign.center,

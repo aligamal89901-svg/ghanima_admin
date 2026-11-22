@@ -22,7 +22,7 @@ class _AdminSeasonalScreenState extends State<AdminSeasonalScreen> {
   }
 
   Future<void> _load() async {
-    final s = await _c.from('store_settings').select('category_order,category_names').maybeSingle();
+    final s = await _c.from('store_settings').select('id,category_order,category_names').maybeSingle();
     final order = List<String>.from((s?['category_order'] as List?) ?? []);
     final names = Map<String, dynamic>.from((s?['category_names'] as Map?) ?? {});
     final p = await _c.from('products').select('category_id');
@@ -43,10 +43,16 @@ class _AdminSeasonalScreenState extends State<AdminSeasonalScreen> {
     if (_saving) return;
     setState(() => _saving = true);
     try {
-      await _c.from('store_settings').update({
+      final row = await _c.from('store_settings').select('id').maybeSingle();
+      final payload = <String, dynamic>{
         'category_order': [for (final c in _cats) c['id']],
         'category_names': {for (final c in _cats) c['id']: c['name']},
-      });
+      };
+      if (row == null) {
+        await _c.from('store_settings').upsert({'id': 'store', ...payload});
+      } else {
+        await _c.from('store_settings').update(payload).eq('id', row['id'] as String);
+      }
       if (mounted && !silent) AdminUi.toast(context, 'حُفظت الأقسام — تنعكس على العميل خلال ثوانٍ');
     } catch (e) {
       if (mounted) AdminUi.toast(context, 'فشل الحفظ: $e');

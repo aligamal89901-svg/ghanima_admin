@@ -29,10 +29,13 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
 
   late List<StoreShift> _shifts;
 
+  static String _shortPhone(String p) => p.length > 3 ? p.substring(3) : p;
+
   @override
   void initState() {
     super.initState();
-    final settings = widget.settings.settings!;
+    final settings = widget.settings.settings ??
+        const StoreSettings(address: '', mapUrl: '', shopPhone: '', politeNote: '', shifts: []);
     _addressController.text = settings.address;
     _mapController.text = settings.mapUrl;
     _shopPhoneController.text = settings.shopPhone;
@@ -65,18 +68,8 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.primary,
           margin: EdgeInsets.fromLTRB(20, 0, 20, 20),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(12)),
-          ),
-          content: Text(
-            'تم حفظ الإعدادات',
-            style: TextStyle(
-              fontFamily: AppTextStyles.fontFamily,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: Colors.white,
-            ),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
+          content: Text('تم حفظ الإعدادات', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
         ),
       );
     }
@@ -94,9 +87,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (sheetContext) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
-        ),
+        padding: EdgeInsets.only(bottom: MediaQuery.of(sheetContext).viewInsets.bottom),
         child: Container(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
           decoration: const BoxDecoration(
@@ -106,55 +97,32 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
           child: ListView(
             shrinkWrap: true,
             children: [
-              Text(
-                shift == null ? 'إضافة فترة/رقم' : 'تعديل الفترة',
-                style: const TextStyle(
-                  fontFamily: AppTextStyles.fontFamily,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                ),
-              ),
+              Text(shift == null ? 'إضافة فترة/رقم' : 'تعديل الفترة', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
               const SizedBox(height: 16),
-              TextField(
-                controller: labelController,
-                decoration: const InputDecoration(hintText: 'اسم الفترة'),
-              ),
+              TextField(controller: labelController, style: const TextStyle(fontFamily: AppTextStyles.fontFamily), decoration: const InputDecoration(hintText: 'اسم الفترة')),
               const SizedBox(height: 10),
-              TextField(
-                controller: openController,
-                decoration: const InputDecoration(hintText: 'وقت البداية'),
-              ),
+              TextField(controller: openController, style: const TextStyle(fontFamily: AppTextStyles.fontFamily), decoration: const InputDecoration(hintText: 'وقت البداية')),
               const SizedBox(height: 10),
-              TextField(
-                controller: closeController,
-                decoration: const InputDecoration(hintText: 'وقت النهاية'),
-              ),
+              TextField(controller: closeController, style: const TextStyle(fontFamily: AppTextStyles.fontFamily), decoration: const InputDecoration(hintText: 'وقت النهاية')),
               const SizedBox(height: 10),
-              TextField(
-                controller: phoneController,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(hintText: 'رقم الاتصال'),
-              ),
+              TextField(controller: phoneController, keyboardType: TextInputType.phone, style: const TextStyle(fontFamily: AppTextStyles.fontFamily), decoration: const InputDecoration(hintText: 'رقم الاتصال (إلزامي 3 خانات على الأقل)')),
               const SizedBox(height: 10),
-              TextField(
-                controller: whatsappController,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(hintText: 'رقم الواتساب'),
-              ),
+              TextField(controller: whatsappController, keyboardType: TextInputType.phone, style: const TextStyle(fontFamily: AppTextStyles.fontFamily), decoration: const InputDecoration(hintText: 'رقم الواتساب (اختياري)')),
               const SizedBox(height: 20),
               GestureDetector(
                 onTap: () {
+                  final phone = phoneController.text.trim();
+                  if (phone.length < 3) {
+                    ScaffoldMessenger.of(sheetContext).showSnackBar(const SnackBar(content: Text('رقم الاتصال 3 خانات على الأقل.', style: TextStyle(fontFamily: AppTextStyles.fontFamily))));
+                    return;
+                  }
                   final newShift = StoreShift(
-                    id: shift?.id ??
-                        's${DateTime.now().millisecondsSinceEpoch}',
+                    id: shift?.id ?? 's${DateTime.now().millisecondsSinceEpoch}',
                     label: labelController.text.trim(),
                     openTime: openController.text.trim(),
                     closeTime: closeController.text.trim(),
-                    phone: phoneController.text.trim(),
-                    whatsapp: whatsappController.text.trim().isEmpty
-                        ? null
-                        : whatsappController.text.trim(),
+                    phone: phone,
+                    whatsapp: whatsappController.text.trim().isEmpty ? null : whatsappController.text.trim(),
                   );
                   setState(() {
                     if (shift == null) {
@@ -169,23 +137,11 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                 child: Container(
                   height: 48,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [AppColors.primary, AppColors.primaryDark],
-                      begin: AlignmentDirectional.topStart,
-                      end: AlignmentDirectional.bottomEnd,
-                    ),
+                    gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   alignment: Alignment.center,
-                  child: const Text(
-                    'حفظ الفترة',
-                    style: TextStyle(
-                      fontFamily: AppTextStyles.fontFamily,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
+                  child: const Text('حفظ الفترة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
                 ),
               ),
             ],
@@ -202,20 +158,9 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         elevation: 0,
-        title: const Text(
-          'إعدادات المتجر',
-          style: TextStyle(
-            fontFamily: AppTextStyles.fontFamily,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
-        ),
+        title: const Text('إعدادات المتجر', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.save_outlined, color: AppColors.primary),
-            onPressed: _save,
-          ),
+          IconButton(icon: const Icon(Icons.save_outlined, color: AppColors.primary), onPressed: _save),
         ],
       ),
       body: ListView(
@@ -225,42 +170,19 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
           const SizedBox(height: 12),
           _field(_mapController, 'رابط الخريطة'),
           const SizedBox(height: 12),
-          _field(_shopPhoneController, 'رقم المحل',
-              keyboard: TextInputType.phone),
+          _field(_shopPhoneController, 'رقم المحل', keyboard: TextInputType.phone),
           const SizedBox(height: 12),
           _field(_noteController, 'ملاحظة الأوقات'),
           const SizedBox(height: 24),
           Row(
             children: [
-              const Expanded(
-                child: Text(
-                  'الفترات والأرقام',
-                  style: TextStyle(
-                    fontFamily: AppTextStyles.fontFamily,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
+              const Expanded(child: Text('الفترات والأرقام', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary))),
               GestureDetector(
                 onTap: () => _editShift(null),
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Text(
-                    'إضافة',
-                    style: TextStyle(
-                      fontFamily: AppTextStyles.fontFamily,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(10)),
+                  child: const Text('إضافة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
                 ),
               ),
             ],
@@ -270,49 +192,21 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
             Container(
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.divider),
-              ),
+              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.divider)),
               child: Row(
                 children: [
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          shift.label,
-                          style: const TextStyle(
-                            fontFamily: AppTextStyles.fontFamily,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
+                        Text(shift.label, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
                         const SizedBox(height: 2),
-                        Text(
-                          '${shift.openTime} — ${shift.closeTime} • ${shift.phone.substring(3)}',
-                          style: const TextStyle(
-                            fontFamily: AppTextStyles.fontFamily,
-                            fontSize: 11,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
+                        Text('${shift.openTime} — ${shift.closeTime} • ${_shortPhone(shift.phone)}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
                       ],
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.edit_outlined, size: 20),
-                    color: AppColors.primary,
-                    onPressed: () => _editShift(shift),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.delete_outline, size: 20),
-                    color: const Color(0xFFD32F2F),
-                    onPressed: () =>
-                        setState(() => _shifts.removeWhere((s) => s.id == shift.id)),
-                  ),
+                  IconButton(icon: const Icon(Icons.edit_outlined, size: 20), color: AppColors.primary, onPressed: () => _editShift(shift)),
+                  IconButton(icon: const Icon(Icons.delete_outline, size: 20), color: const Color(0xFFD32F2F), onPressed: () => setState(() => _shifts.removeWhere((s) => s.id == shift.id))),
                 ],
               ),
             ),
@@ -321,34 +215,19 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
     );
   }
 
-  Widget _field(
-    TextEditingController controller,
-    String hint, {
-    TextInputType? keyboard,
-  }) {
+  Widget _field(TextEditingController controller, String hint, {TextInputType? keyboard}) {
     return TextField(
       controller: controller,
       keyboardType: keyboard,
+      style: const TextStyle(fontFamily: AppTextStyles.fontFamily),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(
-          fontFamily: AppTextStyles.fontFamily,
-          color: AppColors.textSecondary,
-        ),
+        hintStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
         filled: true,
         fillColor: AppColors.surface,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: AppColors.divider),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.primary),
-        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AppColors.divider)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AppColors.primary)),
       ),
     );
   }
