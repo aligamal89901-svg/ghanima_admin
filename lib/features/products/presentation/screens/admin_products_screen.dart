@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -11,6 +12,58 @@ import '../../../../core/data/admin_defaults.dart';
 import '../../../../core/models/product_model.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../settings/presentation/screens/admin_settings_screen.dart';
+
+class _ImageFrame extends StatelessWidget {
+  final String? url;
+  final double? aspect;
+  final double size;
+  final double radius;
+
+  const _ImageFrame({required this.url, this.aspect, this.size = 56, this.radius = 12});
+
+  Widget _raw(BoxFit fit) {
+    final u = url;
+    if (u == null || u.isEmpty) return _icon();
+    if (u.startsWith('http')) {
+      return Image.network(u, fit: fit, width: double.infinity, height: double.infinity, errorBuilder: (_, _, _) => _icon());
+    }
+    try {
+      return Image.memory(base64Decode(u), fit: fit, width: double.infinity, height: double.infinity, errorBuilder: (_, _, _) => _icon());
+    } catch (_) {
+      return _icon();
+    }
+  }
+
+  Widget _icon() => Center(child: Icon(Icons.shopping_bag_outlined, color: AppColors.primary, size: size * 0.45));
+
+  @override
+  Widget build(BuildContext context) {
+    final has = url != null && url!.isNotEmpty;
+    Widget frame = ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(colors: [AppColors.primary.withValues(alpha: 0.10), AppColors.primary.withValues(alpha: 0.04)]),
+        ),
+        child: has
+            ? Stack(fit: StackFit.expand, children: [
+                Transform.scale(
+                  scale: 1.15,
+                  child: ImageFiltered(
+                    imageFilter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                    child: _raw(BoxFit.cover),
+                  ),
+                ),
+                Container(color: AppColors.surface.withValues(alpha: 0.62)),
+                Padding(padding: EdgeInsets.all(size * 0.08), child: _raw(BoxFit.contain)),
+              ])
+            : _icon(),
+      ),
+    );
+    if (aspect != null) return AspectRatio(aspectRatio: aspect!, child: frame);
+    return SizedBox(width: size, height: size, child: frame);
+  }
+}
 
 class AdminProductsScreen extends StatefulWidget {
   final ProductsController products;
@@ -111,7 +164,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                 decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.divider)),
                 child: Row(
                   children: [
-                    _productThumb(product),
+                    _ImageFrame(url: product.imageUrl, size: 56),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -140,34 +193,6 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
           );
         },
       ),
-    );
-  }
-
-  Widget _productThumb(Product product) {
-    final url = product.imageUrl;
-    if (url != null && url.startsWith('http')) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Image.network(url, width: 56, height: 56, fit: BoxFit.cover, errorBuilder: (_, _, _) => _thumbFallback()),
-      );
-    }
-    if (url != null && url.isNotEmpty) {
-      try {
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: Image.memory(base64Decode(url), width: 56, height: 56, fit: BoxFit.cover, errorBuilder: (_, _, _) => _thumbFallback()),
-        );
-      } catch (_) {}
-    }
-    return _thumbFallback();
-  }
-
-  Widget _thumbFallback() {
-    return Container(
-      width: 56,
-      height: 56,
-      decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(12)),
-      child: Icon(Icons.shopping_bag_outlined, color: AppColors.primary, size: 26),
     );
   }
 }
@@ -239,7 +264,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
 
   Future<void> _pickImage() async {
     final picker = ImagePicker();
-    final file = await picker.pickImage(source: ImageSource.gallery, imageQuality: 60, maxWidth: 512);
+    final file = await picker.pickImage(source: ImageSource.gallery, imageQuality: 80, maxWidth: 1024);
     if (file == null) return;
     final bytes = await file.readAsBytes();
     setState(() => _imageBase64 = base64Encode(bytes));
@@ -277,30 +302,6 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     Navigator.of(context).pop();
   }
 
-  Widget _imagePreview() {
-    final url = _imageBase64;
-    if (url != null && url.startsWith('http')) {
-      return ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => _imagePlaceholder()));
-    }
-    if (url != null && url.isNotEmpty) {
-      try {
-        return ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.memory(base64Decode(url), fit: BoxFit.cover, errorBuilder: (_, _, _) => _imagePlaceholder()));
-      } catch (_) {}
-    }
-    return _imagePlaceholder();
-  }
-
-  Widget _imagePlaceholder() {
-    return const Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(Icons.add_photo_alternate_outlined, size: 36, color: AppColors.textSecondary),
-        SizedBox(height: 8),
-        Text('إضافة صورة المنتج', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary)),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -315,11 +316,30 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         children: [
           GestureDetector(
             onTap: _pickImage,
-            child: Container(
-              height: 180,
-              width: double.infinity,
-              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.divider)),
-              child: _imagePreview(),
+            child: _ImageFrame(url: _imageBase64, aspect: 1.0, size: 300, radius: 16),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  Icon(Icons.crop_free_rounded, size: 16, color: AppColors.primary),
+                  const SizedBox(width: 6),
+                  Text('إرشادات صورة المنتج', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+                ]),
+                const SizedBox(height: 6),
+                Text(
+                  'المقاس الموصى به: مربع 1024×1024 أو أكبر، المنتج في المنتصف ويشغل ~80% من المساحة، خلفية سادة أو شفافة.\nالمعاينة أعلاه هي نفس إطار العرض في تطبيق العميل: المنتج يظهر كاملاً (contain) فوق خلفية ضبابية من نفس الصورة — لا قصّ للمنتج أبداً.\nالصور الطولية أو العرضية تعمل أيضاً: يُحتوى المنتج كاملاً وتُملأ المساحة بالخلفية الضبابية.',
+                  style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11.5, height: 1.7, color: AppColors.textSecondary),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 16),
