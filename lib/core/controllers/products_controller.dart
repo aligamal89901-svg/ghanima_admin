@@ -9,6 +9,7 @@ class ProductsController extends ChangeNotifier {
   String? loadError;
 
   List<Product> get items => List.unmodifiable(_items);
+  bool get isLoaded => _loaded;
 
   Future<void> load() async {
     final now = DateTime.now();
@@ -30,6 +31,8 @@ class ProductsController extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       loadError = 'فشل جلب المنتجات: $e';
+      _loaded = false;
+      _lastLoad = null;
       debugPrint('Load products error: $e');
       notifyListeners();
     }

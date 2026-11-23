@@ -4,16 +4,17 @@ import '../services/supabase_service.dart';
 
 class OffersController extends ChangeNotifier {
   final List<OfferModel> _items = [];
+  bool _loaded = false;
   DateTime? _lastLoad;
   String? loadError;
 
   List<OfferModel> get items => List.unmodifiable(_items);
-
   int get count => _items.length;
+  bool get isLoaded => _loaded;
 
   Future<void> load() async {
     final now = DateTime.now();
-    if (_lastLoad != null && now.difference(_lastLoad!) < const Duration(seconds: 5)) return;
+    if (_loaded && _lastLoad != null && now.difference(_lastLoad!) < const Duration(seconds: 5)) return;
     _lastLoad = now;
     loadError = null;
     try {
@@ -30,9 +31,12 @@ class OffersController extends ChangeNotifier {
         }
       }
       loadError = errors.isEmpty ? null : 'تعذر قراءة ${errors.length} عرض — الأول: ${errors.first}';
+      _loaded = true;
       notifyListeners();
     } catch (e) {
       loadError = 'فشل جلب العروض: $e';
+      _loaded = false;
+      _lastLoad = null;
       debugPrint('Offers load error: $e');
       notifyListeners();
     }

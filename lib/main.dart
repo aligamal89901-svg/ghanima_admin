@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -100,6 +102,7 @@ class _AdminAppState extends State<AdminApp> {
   bool _ready = false;
   String? _error;
   Driver? _savedDriver;
+  Timer? _retry;
 
   @override
   void initState() {
@@ -118,18 +121,45 @@ class _AdminAppState extends State<AdminApp> {
       ]);
       _savedDriver = await DriverSession.restore();
       if (mounted) setState(() => _ready = true);
+      _startRetry();
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
+      _startRetry();
     }
+  }
+
+  void _startRetry() {
+    _retry?.cancel();
+    _retry = Timer.periodic(const Duration(seconds: 8), (_) async {
+      final allDone = widget.products.isLoaded && widget.offers.isLoaded && widget.settings.isLoaded;
+      if (allDone) {
+        _retry?.cancel();
+        return;
+      }
+      if (!widget.products.isLoaded) await widget.products.load();
+      if (!widget.offers.isLoaded) await widget.offers.load();
+      if (!widget.settings.isLoaded) await widget.settings.load();
+    });
+  }
+
+  @override
+  void dispose() {
+    _retry?.cancel();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       navigatorKey: AdminBridge.navKey,
+      navigatorObservers: [AdminBridge.observer],
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
+      builder: (context, child) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: child ?? const SizedBox.shrink(),
+      ),
       home: _ready
           ? (_savedDriver != null
               ? DriverHomeScreen(

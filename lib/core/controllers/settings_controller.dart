@@ -11,6 +11,7 @@ class SettingsController extends ChangeNotifier {
   String _rowId = 'store';
 
   StoreSettings? get settings => _settings;
+  bool get isLoaded => _loaded;
 
   List<StoreShift> _parseShifts(dynamic raw) {
     final out = <StoreShift>[];
@@ -51,14 +52,16 @@ class SettingsController extends ChangeNotifier {
           shifts: _parseShifts(row['shifts']),
         );
         await StorageService.saveSettings(_settings!);
+        _loaded = true;
       } else {
         _settings = await StorageService.loadSettings();
+        _loaded = true;
       }
     } catch (e) {
       debugPrint('Settings cloud load error: $e');
-      _settings = await StorageService.loadSettings();
+      _settings ??= await StorageService.loadSettings();
+      _loaded = false;
     }
-    _loaded = true;
     notifyListeners();
   }
 
@@ -75,6 +78,7 @@ class SettingsController extends ChangeNotifier {
         'polite_note': newSettings.politeNote,
         'shifts': [for (final s in newSettings.shifts) s.toJson()],
       });
+      _loaded = true;
     } catch (e) {
       debugPrint('Settings cloud save error: $e');
     }
