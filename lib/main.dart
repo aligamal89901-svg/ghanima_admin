@@ -24,19 +24,11 @@ import 'features/chat/presentation/screens/driver_home_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
-  await NotificationService.instance.init();
-  await NotificationService.instance.requestPermission();
+  try { await Firebase.initializeApp(); await NotificationService.instance.init(); await NotificationService.instance.requestPermission(); } catch (_) {}
   final pushPrefs = await SharedPreferences.getInstance();
   final driverId = pushPrefs.getString('driver_id');
-  await PushService.register(app: 'admin', role: driverId != null ? 'driver' : 'store', driverId: driverId);
-  FirebaseMessaging.onMessage.listen((m) {
-    final n = m.notification;
-    if (n != null) NotificationService.instance.show(n.title ?? '', n.body ?? '');
-  });
-  await SupabaseService.initialize();
-
-  SupabaseService.client
+  try { await PushService.register(app: 'admin', role: driverId != null ? 'driver' : 'store', driverId: driverId); FirebaseMessaging.onMessage.listen((m) { final n = m.notification; if (n != null) NotificationService.instance.show(n.title ?? '', n.body ?? ''); }); } catch (_) {}
+  try { await SupabaseService.initialize(); SupabaseService.client
       .channel('admin_orders_realtime')
       .onPostgresChanges(
         event: PostgresChangeEvent.insert,
@@ -70,7 +62,7 @@ void main() async {
           }
         },
       )
-      .subscribe();
+      .subscribe(); } catch (_) {}
 
   runApp(
     Directionality(
