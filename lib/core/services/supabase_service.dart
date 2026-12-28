@@ -21,9 +21,9 @@ class SupabaseService {
     return List<Map<String, dynamic>>.from(response).where((r) => BranchFilter.matches((r['branch_id'] as num?)?.toInt() ?? 1)).toList();
   }
   static Future<void> insertOffer(Map<String, dynamic> offer) async {
-    if (BranchFilter.formTouched) row['branch_id'] = BranchFilter.formBranchId; await client.from('offers').insert(offer); }
+    if (BranchFilter.formTouched) offer['branch_id'] = BranchFilter.formBranchId; await client.from('offers').insert(offer); }
   static Future<void> updateOffer(String id, Map<String, dynamic> offer) async {
-    if (BranchFilter.formTouched) row['branch_id'] = BranchFilter.formBranchId; await client.from('offers').update(offer).eq('id', id); }
+    if (BranchFilter.formTouched) offer['branch_id'] = BranchFilter.formBranchId; await client.from('offers').update(offer).eq('id', id); }
   static Future<void> deleteOffer(String id) async { await client.from('offers').delete().eq('id', id); }
 
   // ===== Products =====
@@ -32,9 +32,9 @@ class SupabaseService {
     return List<Map<String, dynamic>>.from(response).where((r) => BranchFilter.matches((r['branch_id'] as num?)?.toInt() ?? 1)).toList();
   }
   static Future<void> insertProduct(Map<String, dynamic> product) async {
-    if (BranchFilter.formTouched) row['branch_id'] = BranchFilter.formBranchId; await client.from('products').insert(product); }
+    if (BranchFilter.formTouched) product['branch_id'] = BranchFilter.formBranchId; await client.from('products').insert(product); }
   static Future<void> updateProduct(String id, Map<String, dynamic> product) async {
-    if (BranchFilter.formTouched) row['branch_id'] = BranchFilter.formBranchId; await client.from('products').update(product).eq('id', id); }
+    if (BranchFilter.formTouched) product['branch_id'] = BranchFilter.formBranchId; await client.from('products').update(product).eq('id', id); }
   static Future<void> deleteProduct(String id) async { await client.from('products').delete().eq('id', id); }
 
   // ===== Store Settings =====
@@ -84,9 +84,9 @@ class SupabaseService {
     return response == null ? null : Map<String, dynamic>.from(response);
   }
   static Future<void> insertDriver(Map<String, dynamic> driver) async {
-    if (BranchFilter.formTouched) row['branch_id'] = BranchFilter.formBranchId; await client.from('drivers').insert(driver); }
+    if (BranchFilter.formTouched) driver['branch_id'] = BranchFilter.formBranchId; await client.from('drivers').insert(driver); }
   static Future<void> updateDriver(String id, Map<String, dynamic> driver) async {
-    if (BranchFilter.formTouched) row['branch_id'] = BranchFilter.formBranchId; await client.from('drivers').update(driver).eq('id', id); }
+    if (BranchFilter.formTouched) driver['branch_id'] = BranchFilter.formBranchId; await client.from('drivers').update(driver).eq('id', id); }
   static Future<void> deleteDriver(String id) async { await client.from('drivers').delete().eq('id', id); }
   static Future<void> setDriverPassword(String id, String password) async {
     await client.from('drivers').update({'password': password}).eq('id', id);
