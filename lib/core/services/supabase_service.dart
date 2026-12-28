@@ -21,9 +21,9 @@ class SupabaseService {
     return List<Map<String, dynamic>>.from(response).where((r) => BranchFilter.matches((r['branch_id'] as num?)?.toInt() ?? 1)).toList();
   }
   static Future<void> insertOffer(Map<String, dynamic> offer) async {
-    if (BranchFilter.formTouched) offer['branch_id'] = BranchFilter.formBranchId; await client.from('offers').insert(offer); }
+    offer['branch_id'] = (offer['branch_id'] as num?)?.toInt() == 2 ? 2 : 1; await client.from('offers').insert(offer); }
   static Future<void> updateOffer(String id, Map<String, dynamic> offer) async {
-    if (BranchFilter.formTouched) offer['branch_id'] = BranchFilter.formBranchId; await client.from('offers').update(offer).eq('id', id); }
+    offer['branch_id'] = (offer['branch_id'] as num?)?.toInt() == 2 ? 2 : 1; await client.from('offers').update(offer).eq('id', id); }
   static Future<void> deleteOffer(String id) async { await client.from('offers').delete().eq('id', id); }
 
   // ===== Products =====
@@ -139,6 +139,28 @@ class SupabaseService {
   }
 
   // ===== Storage =====
+  static Future<String> uploadOfferImage(Uint8List bytes, String fileName) async {
+    final original = img.decodeImage(bytes);
+    if (original == null) throw Exception('فشل قراءة بيانات الصورة');
+    const targetWidth = 1200;
+    const targetHeight = 500;
+    const targetRatio = targetWidth / targetHeight;
+    final sourceRatio = original.width / original.height;
+    img.Image cropped;
+    if (sourceRatio > targetRatio) {
+      final cropWidth = (original.height * targetRatio).round();
+      cropped = img.copyCrop(original, x: (original.width - cropWidth) ~/ 2, y: 0, width: cropWidth, height: original.height);
+    } else {
+      final cropHeight = (original.width / targetRatio).round();
+      cropped = img.copyCrop(original, x: 0, y: (original.height - cropHeight) ~/ 2, width: original.width, height: cropHeight);
+    }
+    final resized = img.copyResize(cropped, width: targetWidth, height: targetHeight);
+    final compressed = img.encodeJpg(resized, quality: 85);
+    final path = 'offers/$fileName.jpg';
+    await client.storage.from('store-images').uploadBinary(path, Uint8List.fromList(compressed), fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true));
+    return client.storage.from('store-images').getPublicUrl(path);
+  }
+
   static Future<String> uploadImage(Uint8List bytes, String fileName) async {
     final original = img.decodeImage(bytes);
     if (original == null) throw Exception('فشل قراءة بيانات الصورة');

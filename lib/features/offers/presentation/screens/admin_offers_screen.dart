@@ -1,4 +1,7 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import '../../../../core/services/supabase_service.dart';
 import '../../../../core/branch_filter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/controllers/offers_controller.dart';
@@ -155,9 +158,11 @@ class _AdminOffersScreenState extends State<AdminOffersScreen> {
                             child: Column(
                               children: [
                                 ClipRRect(
-                                  borderRadius: BorderRadius.circular(16),
-                                  child: Container(
-                                    height: 150,
+                    borderRadius: BorderRadius.circular(16),
+                    child: offer.isImageCard
+                        ? Image.network(offer.imageUrl!, height: 150, width: double.infinity, fit: BoxFit.cover)
+                        : Container(
+                            height: 150,
                                     width: double.infinity,
                                     padding: const EdgeInsets.all(16),
                                     decoration: BoxDecoration(
@@ -190,7 +195,7 @@ class _AdminOffersScreenState extends State<AdminOffersScreen> {
                                 const SizedBox(height: 10),
                                 Row(
                                   children: [
-                                    Expanded(child: Text(_catName(offer.categoryId), style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary))),
+                                    Expanded(child: Text('${_catName(offer.categoryId)} · ${offer.branchLabel} · ${offer.isImageCard ? 'بطاقة صورة' : 'بطاقة نص'}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary))),
                                     IconButton(
                                       icon: const Icon(Icons.edit_outlined, size: 20),
                                       color: AppColors.primary,
@@ -239,6 +244,11 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
   TimeOfDay? _endTime;
   String? _errorText;
   List<Map<String, String>> _cats = [];
+  String _cardType = 'text';
+  int _branchId = 1;
+  String? _imageUrl;
+  Uint8List? _imageBytes;
+  bool _uploading = false;
 
   @override
   void initState() {
@@ -250,11 +260,15 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
       _badgeController.text = offer.badge;
       _discountController.text = offer.discountPercent.toString();
       _categoryId = offer.categoryId;
+      _cardType = offer.cardType;
+      _branchId = offer.branchId == 2 ? 2 : 1;
+      _imageUrl = offer.imageUrl;
       _gradientIndex = _gradients.indexWhere((g) => g[0] == offer.colorStart && g[1] == offer.colorEnd);
       if (_gradientIndex == -1) _gradientIndex = 0;
       _endDate = offer.endAt;
       _endTime = TimeOfDay(hour: offer.endAt.hour, minute: offer.endAt.minute);
     } else {
+      _branchId = BranchFilter.formBranchId == 2 ? 2 : 1;
       _endDate = DateTime.now().add(const Duration(days: 1));
       _endTime = const TimeOfDay(hour: 21, minute: 0);
     }
@@ -320,11 +334,19 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
     if (picked != null) setState(() => _endTime = picked);
   }
 
-  void _save() {
-    final title = _titleController.text.trim();
-    final discount = int.tryParse(_discountController.text.trim());
+  Future<void> _pickImage() async {
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (picked == null) return;
+    final bytes = await picked.readAsBytes();
+    if (!mounted) return;
+    setState(() => _imageBytes = bytes);
+  }
 
-    if (title.isEmpty || discount == null || discount < 1 || discount > 99) {
+  Future<void> _save() async {
+    final title = _titleController.text.trim();
+    final discount = int.tryParse(_discountController.text.trim()) ?? 0;
+
+    if (title.isEmpty || (_cardType == 'text' && (discount < 1 || discount > 99))) {
       setState(() => _errorText = 'أدخل عنوانًا ونسبة خصم بين 1 و 99.');
       return;
     }
@@ -335,6 +357,23 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
 
     final endAt = DateTime(_endDate!.year, _endDate!.month, _endDate!.day, _endTime!.hour, _endTime!.minute);
 
+    if (_cardType == 'image' && _imageBytes == null && (_imageUrl == null || _imageUrl!.trim().isEmpty)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اختر صورة البطاقة أولاً — المقاس المطلوب 1200×500 بكسل')));
+      return;
+    }
+    String? imageUrl = _cardType == 'image' ? _imageUrl : null;
+    if (_cardType == 'image' && _imageBytes != null) {
+      setState(() => _uploading = true);
+      try {
+        imageUrl = await SupabaseService.uploadOfferImage(_imageBytes!, 'offer_${DateTime.now().millisecondsSinceEpoch}');
+      } catch (_) {
+        if (mounted) setState(() => _uploading = false);
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّر رفع الصورة، حاول مرة أخرى')));
+        return;
+      }
+      if (mounted) setState(() => _uploading = false);
+    }
+    if (!mounted) return;
     final offer = OfferModel(
       id: widget.offer?.id ?? widget.offers.nextId(),
       title: title,
@@ -345,6 +384,9 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
       colorStart: _gradients[_gradientIndex][0],
       colorEnd: _gradients[_gradientIndex][1],
       endAt: endAt,
+      imageUrl: imageUrl,
+      cardType: _cardType,
+      branchId: _branchId,
     );
 
     if (widget.offer == null) {
@@ -367,7 +409,36 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          _field(_titleController, 'عنوان العرض'),
+          const Text('فرع هذه البطاقة', style: TextStyle(fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          BranchChoiceField(value: _branchId, onChanged: (value) => setState(() => _branchId = value)),
+          const Text('ستظهر هذه البطاقة في الفرع المختار فقط، ولن تظهر في الفرع الآخر.', style: TextStyle(color: Colors.black54, fontSize: 12)),
+          const SizedBox(height: 16),
+          const Text('نوع البطاقة', style: TextStyle(fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, children: [
+            ChoiceChip(label: const Text('بطاقة نص'), selected: _cardType == 'text', onSelected: (_) => setState(() => _cardType = 'text')),
+            ChoiceChip(label: const Text('بطاقة صورة'), selected: _cardType == 'image', onSelected: (_) => setState(() => _cardType = 'image')),
+          ]),
+          if (_cardType == 'image') ...[
+            const SizedBox(height: 12),
+            AspectRatio(
+              aspectRatio: 1200 / 500,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: _imageBytes != null
+                    ? Image.memory(_imageBytes!, fit: BoxFit.cover)
+                    : (_imageUrl != null && _imageUrl!.trim().isNotEmpty
+                        ? Image.network(_imageUrl!, fit: BoxFit.cover)
+                        : Container(color: Colors.grey.shade200, alignment: Alignment.center, child: const Icon(Icons.image_outlined, size: 44, color: Colors.black38))),
+              ),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(onPressed: _uploading ? null : _pickImage, icon: const Icon(Icons.upload_file), label: Text(_imageBytes == null && (_imageUrl == null || _imageUrl!.isEmpty) ? 'اختيار صورة البطاقة' : 'تغيير صورة البطاقة')),
+            const Text('المقاس المطلوب: 1200×500 بكسل (نسبة 2.4:1) — JPG أو PNG أو WebP. سيقصّ التطبيق الصورة من المنتصف ويضبطها تلقائياً على هذا المقاس لتظهر متناسقة، فاترك النصوص والعناصر المهمة بعيدة عن الحواف.', style: TextStyle(color: Colors.black54, fontSize: 12, height: 1.5)),
+          ],
+          const SizedBox(height: 16),
+          _field(_titleController, _cardType == 'image' ? 'اسم البطاقة (للإدارة فقط، لا يظهر فوق الصورة)' : 'عنوان العرض'),
           const SizedBox(height: 12),
           _field(_subtitleController, 'وصف مختصر', lines: 2),
           const SizedBox(height: 12),
@@ -398,8 +469,9 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          const Text('لون البطاقة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+          if (_cardType == 'text') ...[
+            const SizedBox(height: 16),
+            const Text('لون البطاقة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -421,6 +493,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
                 ),
             ],
           ),
+          ],
           const SizedBox(height: 16),
           const Text('نهاية العرض', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
           const SizedBox(height: 8),
@@ -469,7 +542,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
           ],
           const SizedBox(height: 20),
           GestureDetector(
-            onTap: _save,
+            onTap: _uploading ? null : _save,
             child: Container(
               height: 52,
               decoration: BoxDecoration(
