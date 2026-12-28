@@ -8,7 +8,7 @@ import '../services/supabase_service.dart';
 
 class SettingsController extends ChangeNotifier {
   StoreSettings? _settings;
-  bool _loaded = false;
+  bool _loaded = false; String get _rowId => BranchFilter.settingsId == 2 ? 'store_branch_2' : 'store';
 
   StoreSettings? get settings => _settings;
   bool get isLoaded => _loaded;
@@ -39,7 +39,7 @@ class SettingsController extends ChangeNotifier {
   }
 
   Future<void> load() async {
-    if (_loaded) return;
+    
     try {
       final row = await SupabaseService.client.from('store_settings').select().eq('branch_id', BranchFilter.settingsId).maybeSingle();
       if (row != null) {
