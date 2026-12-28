@@ -434,7 +434,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(onPressed: _uploading ? null : _pickImage, icon: const Icon(Icons.upload_file), label: Text(_imageBytes == null && (_imageUrl == null || _imageUrl!.isEmpty) ? 'اختيار صورة البطاقة' : 'تغيير صورة البطاقة')),
-                'المقاس المطلوب لصورة العرض: 1200×500 بكسل (2.4:1) وستظهر الصورة كاملة دون قص',
+                const Text('المقاس المطلوب لصورة العرض: 1200×500 بكسل (2.4:1) وستظهر الصورة كاملة دون قص'),
           ],
           const SizedBox(height: 16),
           if (_cardType == 'text') ...[
