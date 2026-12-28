@@ -21,9 +21,9 @@ class SupabaseService {
     return List<Map<String, dynamic>>.from(response).where((r) => BranchFilter.matches((r['branch_id'] as num?)?.toInt() ?? 1)).toList();
   }
   static Future<void> insertOffer(Map<String, dynamic> offer) async {
-    if (BranchFilter.formTouched) offer['branch_id'] = BranchFilter.formBranchId; await client.from('offers').insert(offer); }
+    offer['branch_id'] = (offer['branch_id'] as num?)?.toInt() == 2 ? 2 : 1; await client.from('offers').insert(offer); }
   static Future<void> updateOffer(String id, Map<String, dynamic> offer) async {
-    if (BranchFilter.formTouched) offer['branch_id'] = BranchFilter.formBranchId; await client.from('offers').update(offer).eq('id', id); }
+    offer['branch_id'] = (offer['branch_id'] as num?)?.toInt() == 2 ? 2 : 1; await client.from('offers').update(offer).eq('id', id); }
   static Future<void> deleteOffer(String id) async { await client.from('offers').delete().eq('id', id); }
 
   // ===== Products =====
