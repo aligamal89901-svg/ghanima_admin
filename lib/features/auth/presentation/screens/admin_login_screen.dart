@@ -103,14 +103,14 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
           padding: const EdgeInsets.all(24),
           children: [
             const SizedBox(height: 24),
-            ClipRRect(
+            Center(child: Center(child: ClipRRect(
               borderRadius: BorderRadius.circular(24),
               child: Image.asset(
                 'assets/images/store_logo.png',
                 width: 420, height: 300,
-                fit: BoxFit.fitWidth,
-              ),
-            ),
+                fit: BoxFit.contain,
+              ),),
+            ),),
             const SizedBox(height: 24),
             const Text(
               AppConstants.appName,
