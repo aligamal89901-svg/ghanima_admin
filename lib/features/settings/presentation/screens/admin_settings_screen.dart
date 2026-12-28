@@ -167,7 +167,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
- BranchFilterBar(onChanged: () { widget.controller.load(); if (mounted) setState(() {}); }),
+ BranchFilterBar(onChanged: () { settings.load(); }),
           _field(_addressController, 'العنوان'),
           const SizedBox(height: 12),
           _field(_mapController, 'رابط الخريطة'),

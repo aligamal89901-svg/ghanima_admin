@@ -60,11 +60,11 @@ class AdminOrdersScreen extends StatelessWidget {
   }
 
   void _reloadAll() {
-    widget.products.load();
-    widget.offers.load();
-    widget.drivers.load();
-    widget.orders.load();
-    widget.settings.load();
+    products.load();
+    offers.load();
+    drivers.load();
+    orders.load();
+    settings.load();
   }
   @override
   Widget build(BuildContext context) {
@@ -81,7 +81,7 @@ class AdminOrdersScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
- BranchFilterBar(onChanged: () { _reloadAll(); if (mounted) setState(() {}); }),
+ BranchFilterBar(onChanged: () { _reloadAll(); }),
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(

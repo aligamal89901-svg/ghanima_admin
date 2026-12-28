@@ -173,7 +173,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                 child: Row(
                   children: [
  StatefulBuilder(builder: (ctx, setLocal) => BranchChoiceField(value: BranchFilter.formBranchId, onChanged: (v) { BranchFilter.formBranchId = v; BranchFilter.formTouched = true; setLocal(() {}); })),
- BranchFilterBar(onChanged: () { widget.controller.load(); if (mounted) setState(() {}); }),
+ BranchFilterBar(onChanged: () { products.load(); }),
                     _ImageFrame(url: product.imageUrl, size: 56),
                     const SizedBox(width: 12),
                     Expanded(
