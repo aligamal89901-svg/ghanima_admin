@@ -409,7 +409,7 @@ class _DriverFormScreenState extends State<DriverFormScreen> {
             ),
           ),
           const SizedBox(height: 20),
-          _field(_nameController, 'الاسم الثلاثي'),
+          StatefulBuilder(builder: (ctx, setLocal) => BranchChoiceField(value: BranchFilter.formBranchId, onChanged: (v) { BranchFilter.formBranchId = v; BranchFilter.formTouched = true; setLocal(() {}); })), _field(_nameController, 'الاسم الثلاثي'),
           const SizedBox(height: 12),
           _field(_phoneController, 'رقم الجوال', keyboard: TextInputType.phone),
           const SizedBox(height: 12),

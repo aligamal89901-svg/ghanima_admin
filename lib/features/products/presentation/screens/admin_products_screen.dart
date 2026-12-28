@@ -353,7 +353,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          _field(_nameController, 'اسم المنتج'),
+          StatefulBuilder(builder: (ctx, setLocal) => BranchChoiceField(value: BranchFilter.formBranchId, onChanged: (v) { BranchFilter.formBranchId = v; BranchFilter.formTouched = true; setLocal(() {}); })), _field(_nameController, 'اسم المنتج'),
           const SizedBox(height: 12),
           _field(_priceController, 'السعر', keyboard: TextInputType.number),
           const SizedBox(height: 12),
