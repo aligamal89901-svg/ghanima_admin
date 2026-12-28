@@ -49,7 +49,7 @@ class _AdminSeasonalScreenState extends State<AdminSeasonalScreen> {
         'category_names': {for (final c in _cats) c['id']: c['name']},
       };
       if (row == null) {
-        await _c.from('store_settings').upsert({'id': 'store', ...payload});
+        /* First save creates the singleton row, so include every NOT NULL column without a DB default (address, shop_phone, shifts) with empty defaults; existing rows take the update branch and keep their settings. */ await _c.from('store_settings').upsert({'id': 'store', 'address': '', 'map_url': '', 'shop_phone': '', 'polite_note': '', 'shifts': <dynamic>[], ...payload});
       } else {
         await _c.from('store_settings').update(payload).eq('id', row['id'] as String);
       }
