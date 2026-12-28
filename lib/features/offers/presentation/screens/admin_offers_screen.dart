@@ -268,6 +268,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
       _endDate = offer.endAt;
       _endTime = TimeOfDay(hour: offer.endAt.hour, minute: offer.endAt.minute);
     } else {
+      _branchId = BranchFilter.formBranchId == 2 ? 2 : 1;
       _endDate = DateTime.now().add(const Duration(days: 1));
       _endTime = const TimeOfDay(hour: 21, minute: 0);
     }
@@ -343,9 +344,9 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
 
   Future<void> _save() async {
     final title = _titleController.text.trim();
-    final discount = int.tryParse(_discountController.text.trim());
+    final discount = int.tryParse(_discountController.text.trim()) ?? 0;
 
-    if (title.isEmpty || discount == null || discount < 1 || discount > 99) {
+    if (title.isEmpty || (_cardType == 'text' && (discount < 1 || discount > 99))) {
       setState(() => _errorText = 'أدخل عنوانًا ونسبة خصم بين 1 و 99.');
       return;
     }
@@ -356,6 +357,23 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
 
     final endAt = DateTime(_endDate!.year, _endDate!.month, _endDate!.day, _endTime!.hour, _endTime!.minute);
 
+    if (_cardType == 'image' && _imageBytes == null && (_imageUrl == null || _imageUrl!.trim().isEmpty)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اختر صورة البطاقة أولاً — المقاس المطلوب 1200×500 بكسل')));
+      return;
+    }
+    String? imageUrl = _cardType == 'image' ? _imageUrl : null;
+    if (_cardType == 'image' && _imageBytes != null) {
+      setState(() => _uploading = true);
+      try {
+        imageUrl = await SupabaseService.uploadOfferImage(_imageBytes!, 'offer_${DateTime.now().millisecondsSinceEpoch}');
+      } catch (_) {
+        if (mounted) setState(() => _uploading = false);
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّر رفع الصورة، حاول مرة أخرى')));
+        return;
+      }
+      if (mounted) setState(() => _uploading = false);
+    }
+    if (!mounted) return;
     final offer = OfferModel(
       id: widget.offer?.id ?? widget.offers.nextId(),
       title: title,
@@ -524,7 +542,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
           ],
           const SizedBox(height: 20),
           GestureDetector(
-            onTap: _save,
+            onTap: _uploading ? null : _save,
             child: Container(
               height: 52,
               decoration: BoxDecoration(
