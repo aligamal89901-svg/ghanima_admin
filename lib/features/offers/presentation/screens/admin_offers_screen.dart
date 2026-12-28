@@ -160,10 +160,9 @@ class _AdminOffersScreenState extends State<AdminOffersScreen> {
                                 ClipRRect(
                     borderRadius: BorderRadius.circular(16),
                     child: offer.isImageCard
-                        ? Image.network(offer.imageUrl!, height: 150, width: double.infinity, fit: BoxFit.cover)
+                        ? AspectRatio(aspectRatio: 1200 / 500, child: Image.network(offer.imageUrl!, width: double.infinity, fit: BoxFit.contain))
                         : Container(
-                            height: 150,
-                                    width: double.infinity,
+                            width: double.infinity,
                                     padding: const EdgeInsets.all(16),
                                     decoration: BoxDecoration(
                                       gradient: LinearGradient(colors: [offer.startColor, offer.endColor], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
@@ -346,16 +345,16 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
     final title = _titleController.text.trim();
     final discount = int.tryParse(_discountController.text.trim()) ?? 0;
 
-    if (title.isEmpty || (_cardType == 'text' && (discount < 1 || discount > 99))) {
+    if (_cardType == 'text' && (title.isEmpty || discount < 1 || discount > 99)) {
       setState(() => _errorText = 'أدخل عنوانًا ونسبة خصم بين 1 و 99.');
       return;
     }
-    if (_endDate == null || _endTime == null) {
+    if (_cardType == 'text' && (_endDate == null || _endTime == null)) {
       setState(() => _errorText = 'حدد تاريخ ووقت نهاية العرض.');
       return;
     }
 
-    final endAt = DateTime(_endDate!.year, _endDate!.month, _endDate!.day, _endTime!.hour, _endTime!.minute);
+    final endAt = _endDate == null ? DateTime.now().add(const Duration(days: 365)) : DateTime(_endDate!.year, _endDate!.month, _endDate!.day, _endTime?.hour ?? 23, _endTime?.minute ?? 59);
 
     if (_cardType == 'image' && _imageBytes == null && (_imageUrl == null || _imageUrl!.trim().isEmpty)) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اختر صورة البطاقة أولاً — المقاس المطلوب 1200×500 بكسل')));
@@ -376,10 +375,10 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
     if (!mounted) return;
     final offer = OfferModel(
       id: widget.offer?.id ?? widget.offers.nextId(),
-      title: title,
-      subtitle: _subtitleController.text.trim().isEmpty ? 'خصم لفترة محدودة.' : _subtitleController.text.trim(),
-      badge: _badgeController.text.trim().isEmpty ? 'عرض' : _badgeController.text.trim(),
-      discountPercent: discount,
+      title: _cardType == 'image' ? 'بطاقة صورة' : title,
+      subtitle: _cardType == 'image' ? '' : _subtitleController.text.trim(),
+      badge: _cardType == 'image' ? '' : _badgeController.text.trim(),
+      discountPercent: _cardType == 'image' ? 0 : discount,
       categoryId: _categoryId ?? AdminDefaults.categories.first.id,
       colorStart: _gradients[_gradientIndex][0],
       colorEnd: _gradients[_gradientIndex][1],
@@ -427,9 +426,9 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(16),
                 child: _imageBytes != null
-                    ? Image.memory(_imageBytes!, fit: BoxFit.cover)
+                    ? Image.memory(_imageBytes!, fit: BoxFit.contain)
                     : (_imageUrl != null && _imageUrl!.trim().isNotEmpty
-                        ? Image.network(_imageUrl!, fit: BoxFit.cover)
+                        ? Image.network(_imageUrl!, fit: BoxFit.contain)
                         : Container(color: Colors.grey.shade200, alignment: Alignment.center, child: const Icon(Icons.image_outlined, size: 44, color: Colors.black38))),
               ),
             ),
@@ -438,6 +437,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
             const Text('المقاس المطلوب: 1200×500 بكسل (نسبة 2.4:1) — JPG أو PNG أو WebP. سيقصّ التطبيق الصورة من المنتصف ويضبطها تلقائياً على هذا المقاس لتظهر متناسقة، فاترك النصوص والعناصر المهمة بعيدة عن الحواف.', style: TextStyle(color: Colors.black54, fontSize: 12, height: 1.5)),
           ],
           const SizedBox(height: 16),
+          if (_cardType == 'text') ...[
           _field(_titleController, _cardType == 'image' ? 'اسم البطاقة (للإدارة فقط، لا يظهر فوق الصورة)' : 'عنوان العرض'),
           const SizedBox(height: 12),
           _field(_subtitleController, 'وصف مختصر', lines: 2),
@@ -469,6 +469,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
               ),
             ),
           ),
+          ],
           if (_cardType == 'text') ...[
             const SizedBox(height: 16),
             const Text('لون البطاقة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
