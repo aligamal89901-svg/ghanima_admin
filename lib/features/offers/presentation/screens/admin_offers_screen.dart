@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/branch_filter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/controllers/offers_controller.dart';
 import '../../../../core/controllers/orders_controller.dart';
@@ -48,7 +49,7 @@ class _AdminOffersScreenState extends State<AdminOffersScreen> {
 
   Future<void> _loadNames() async {
     try {
-      final s = await Supabase.instance.client.from('store_settings').select('category_names').maybeSingle();
+      final s = await Supabase.instance.client.from('store_settings').select('category_names').eq('branch_id', BranchFilter.settingsId).maybeSingle();
       final m = Map<String, dynamic>.from((s?['category_names'] as Map?) ?? {});
       if (mounted) setState(() => _names = {for (final e in m.entries) e.key: e.value as String});
     } catch (_) {}
@@ -63,6 +64,7 @@ class _AdminOffersScreenState extends State<AdminOffersScreen> {
   }
 
   void _confirmDelete(BuildContext context, OfferModel offer) {
+    
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -120,6 +122,8 @@ class _AdminOffersScreenState extends State<AdminOffersScreen> {
           final err = widget.offers.loadError;
           return Column(
             children: [
+ StatefulBuilder(builder: (ctx, setLocal) => BranchChoiceField(value: BranchFilter.formBranchId, onChanged: (v) { BranchFilter.formBranchId = v; BranchFilter.formTouched = true; setLocal(() {}); })),
+ BranchFilterBar(onChanged: () { widget.controller.load(); if (mounted) setState(() {}); }),
               if (err != null)
                 Container(
                   width: double.infinity,
@@ -259,7 +263,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
 
   Future<void> _loadCats() async {
     try {
-      final s = await Supabase.instance.client.from('store_settings').select('category_order,category_names').maybeSingle();
+      final s = await Supabase.instance.client.from('store_settings').select('category_order,category_names').eq('branch_id', BranchFilter.settingsId).maybeSingle();
       final order = List<String>.from((s?['category_order'] as List?) ?? []);
       final names = Map<String, dynamic>.from((s?['category_names'] as Map?) ?? {});
       final list = <Map<String, String>>[

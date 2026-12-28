@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/branch_filter.dart';
 import '../../../../core/controllers/orders_controller.dart';
 import '../../../../core/controllers/products_controller.dart';
 import '../../../../core/controllers/settings_controller.dart';
@@ -166,6 +167,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+ BranchFilterBar(onChanged: () { widget.controller.load(); if (mounted) setState(() {}); }),
           _field(_addressController, 'العنوان'),
           const SizedBox(height: 12),
           _field(_mapController, 'رابط الخريطة'),

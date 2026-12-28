@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/branch_filter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/theme/app_theme.dart';
 import 'admin_ui.dart';
@@ -22,7 +23,7 @@ class _AdminSeasonalScreenState extends State<AdminSeasonalScreen> {
   }
 
   Future<void> _load() async {
-    final s = await _c.from('store_settings').select('id,category_order,category_names').maybeSingle();
+    final s = await _c.from('store_settings').select('id,category_order,category_names').eq('branch_id', BranchFilter.settingsId).maybeSingle();
     final order = List<String>.from((s?['category_order'] as List?) ?? []);
     final names = Map<String, dynamic>.from((s?['category_names'] as Map?) ?? {});
     final p = await _c.from('products').select('category_id');
@@ -43,13 +44,13 @@ class _AdminSeasonalScreenState extends State<AdminSeasonalScreen> {
     if (_saving) return;
     setState(() => _saving = true);
     try {
-      final row = await _c.from('store_settings').select('id').maybeSingle();
+      final row = await _c.from('store_settings').select('id').eq('branch_id', BranchFilter.settingsId).maybeSingle();
       final payload = <String, dynamic>{
         'category_order': [for (final c in _cats) c['id']],
         'category_names': {for (final c in _cats) c['id']: c['name']},
       };
       if (row == null) {
-        /* First save creates the singleton row, so include every NOT NULL column without a DB default (address, shop_phone, shifts) with empty defaults; existing rows take the update branch and keep their settings. */ await _c.from('store_settings').upsert({'id': 'store', 'address': '', 'map_url': '', 'shop_phone': '', 'polite_note': '', 'shifts': <dynamic>[], ...payload});
+        /* First save creates the singleton row, so include every NOT NULL column without a DB default (address, shop_phone, shifts) with empty defaults; existing rows take the update branch and keep their settings. */ await _c.from('store_settings').upsert({'id': BranchFilter.settingsId == 1 ? 'store' : 'store_branch_${BranchFilter.settingsId}', 'branch_id': BranchFilter.settingsId, 'address': '', 'map_url': '', 'shop_phone': '', 'polite_note': '', 'shifts': <dynamic>[], ...payload});
       } else {
         await _c.from('store_settings').update(payload).eq('id', row['id'] as String);
       }

@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import '../branch_filter.dart';
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -17,24 +18,28 @@ class SupabaseService {
   // ===== Offers =====
   static Future<List<Map<String, dynamic>>> fetchOffers() async {
     final response = await client.from('offers').select().order('created_at', ascending: false);
-    return List<Map<String, dynamic>>.from(response);
+    return List<Map<String, dynamic>>.from(response).where((r) => BranchFilter.matches((r['branch_id'] as num?)?.toInt() ?? 1)).toList();
   }
-  static Future<void> insertOffer(Map<String, dynamic> offer) async { await client.from('offers').insert(offer); }
-  static Future<void> updateOffer(String id, Map<String, dynamic> offer) async { await client.from('offers').update(offer).eq('id', id); }
+  static Future<void> insertOffer(Map<String, dynamic> offer) async {
+    if (BranchFilter.formTouched) data['branch_id'] = BranchFilter.formBranchId; await client.from('offers').insert(offer); }
+  static Future<void> updateOffer(String id, Map<String, dynamic> offer) async {
+    if (BranchFilter.formTouched) data['branch_id'] = BranchFilter.formBranchId; await client.from('offers').update(offer).eq('id', id); }
   static Future<void> deleteOffer(String id) async { await client.from('offers').delete().eq('id', id); }
 
   // ===== Products =====
   static Future<List<Map<String, dynamic>>> fetchProducts() async {
     final response = await client.from('products').select().order('created_at', ascending: false);
-    return List<Map<String, dynamic>>.from(response);
+    return List<Map<String, dynamic>>.from(response).where((r) => BranchFilter.matches((r['branch_id'] as num?)?.toInt() ?? 1)).toList();
   }
-  static Future<void> insertProduct(Map<String, dynamic> product) async { await client.from('products').insert(product); }
-  static Future<void> updateProduct(String id, Map<String, dynamic> product) async { await client.from('products').update(product).eq('id', id); }
+  static Future<void> insertProduct(Map<String, dynamic> product) async {
+    if (BranchFilter.formTouched) data['branch_id'] = BranchFilter.formBranchId; await client.from('products').insert(product); }
+  static Future<void> updateProduct(String id, Map<String, dynamic> product) async {
+    if (BranchFilter.formTouched) data['branch_id'] = BranchFilter.formBranchId; await client.from('products').update(product).eq('id', id); }
   static Future<void> deleteProduct(String id) async { await client.from('products').delete().eq('id', id); }
 
   // ===== Store Settings =====
   static Future<Map<String, dynamic>?> fetchSettings(String id) async {
-    final response = await client.from('store_settings').select().eq('id', id).maybeSingle();
+    final response = await client.from('store_settings').select().eq('branch_id', BranchFilter.settingsId).maybeSingle();
     return response == null ? null : Map<String, dynamic>.from(response);
   }
   static Future<void> upsertSettings(Map<String, dynamic> row) async { await client.from('store_settings').upsert(row); }
@@ -42,7 +47,7 @@ class SupabaseService {
   // ===== Orders =====
   static Future<List<Map<String, dynamic>>> fetchOrders() async {
     final response = await client.from('orders').select().order('created_at', ascending: false);
-    return List<Map<String, dynamic>>.from(response);
+    return List<Map<String, dynamic>>.from(response).where((r) => BranchFilter.matches((r['branch_id'] as num?)?.toInt() ?? 1)).toList();
   }
   static Future<List<Map<String, dynamic>>> fetchOrderItems() async {
     final response = await client.from('order_items').select();
@@ -68,7 +73,7 @@ class SupabaseService {
   // ===== Drivers =====
   static Future<List<Map<String, dynamic>>> fetchDrivers() async {
     final response = await client.from('drivers').select().order('created_at', ascending: false);
-    return List<Map<String, dynamic>>.from(response);
+    return List<Map<String, dynamic>>.from(response).where((r) => BranchFilter.matches((r['branch_id'] as num?)?.toInt() ?? 1)).toList();
   }
   static Future<Map<String, dynamic>?> fetchDriverById(String id) async {
     final response = await client.from('drivers').select().eq('id', id).maybeSingle();
@@ -78,8 +83,10 @@ class SupabaseService {
     final response = await client.from('drivers').select().eq('phone', phone).eq('is_active', true).maybeSingle();
     return response == null ? null : Map<String, dynamic>.from(response);
   }
-  static Future<void> insertDriver(Map<String, dynamic> driver) async { await client.from('drivers').insert(driver); }
-  static Future<void> updateDriver(String id, Map<String, dynamic> driver) async { await client.from('drivers').update(driver).eq('id', id); }
+  static Future<void> insertDriver(Map<String, dynamic> driver) async {
+    if (BranchFilter.formTouched) data['branch_id'] = BranchFilter.formBranchId; await client.from('drivers').insert(driver); }
+  static Future<void> updateDriver(String id, Map<String, dynamic> driver) async {
+    if (BranchFilter.formTouched) data['branch_id'] = BranchFilter.formBranchId; await client.from('drivers').update(driver).eq('id', id); }
   static Future<void> deleteDriver(String id) async { await client.from('drivers').delete().eq('id', id); }
   static Future<void> setDriverPassword(String id, String password) async {
     await client.from('drivers').update({'password': password}).eq('id', id);

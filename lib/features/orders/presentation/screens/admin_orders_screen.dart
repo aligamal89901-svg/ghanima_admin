@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/branch_filter.dart';
 import '../../../../core/app_constants.dart';
 import '../../../../core/controllers/drivers_controller.dart';
 import '../../../../core/controllers/offers_controller.dart';
@@ -58,6 +59,13 @@ class AdminOrdersScreen extends StatelessWidget {
     );
   }
 
+  void _reloadAll() {
+    widget.products.load();
+    widget.offers.load();
+    widget.drivers.load();
+    widget.orders.load();
+    widget.settings.load();
+  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -73,6 +81,7 @@ class AdminOrdersScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+ BranchFilterBar(onChanged: () { _reloadAll(); if (mounted) setState(() {}); }),
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(

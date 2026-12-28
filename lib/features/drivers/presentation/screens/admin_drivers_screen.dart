@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/branch_filter.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/controllers/drivers_controller.dart';
 import '../../../../core/models/driver_model.dart';
@@ -10,6 +11,7 @@ class AdminDriversScreen extends StatelessWidget {
   const AdminDriversScreen({super.key, required this.drivers});
 
   void _confirmDelete(BuildContext context, Driver driver) {
+    
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -86,6 +88,8 @@ class AdminDriversScreen extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
+ StatefulBuilder(builder: (ctx, setLocal) => BranchChoiceField(value: BranchFilter.formBranchId, onChanged: (v) { BranchFilter.formBranchId = v; BranchFilter.formTouched = true; setLocal(() {}); })),
+ BranchFilterBar(onChanged: () { widget.controller.load(); if (mounted) setState(() {}); }),
                     Container(
                       width: 56,
                       height: 56,

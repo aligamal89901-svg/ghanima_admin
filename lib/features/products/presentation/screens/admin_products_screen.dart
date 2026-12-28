@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../../../../core/branch_filter.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -98,7 +99,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
 
   Future<void> _loadNames() async {
     try {
-      final s = await Supabase.instance.client.from('store_settings').select('category_names').maybeSingle();
+      final s = await Supabase.instance.client.from('store_settings').select('category_names').eq('branch_id', BranchFilter.settingsId).maybeSingle();
       final m = Map<String, dynamic>.from((s?['category_names'] as Map?) ?? {});
       if (mounted) setState(() => _names = {for (final e in m.entries) e.key: e.value as String});
     } catch (_) {}
@@ -107,6 +108,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
   String _catName(String id) => _names[id] ?? AdminDefaults.categories.where((c) => c.id == id).map((c) => c.name).firstOrNull ?? id;
 
   void _confirmDelete(BuildContext context, Product product) {
+    
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -170,6 +172,8 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                 decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.divider)),
                 child: Row(
                   children: [
+ StatefulBuilder(builder: (ctx, setLocal) => BranchChoiceField(value: BranchFilter.formBranchId, onChanged: (v) { BranchFilter.formBranchId = v; BranchFilter.formTouched = true; setLocal(() {}); })),
+ BranchFilterBar(onChanged: () { widget.controller.load(); if (mounted) setState(() {}); }),
                     _ImageFrame(url: product.imageUrl, size: 56),
                     const SizedBox(width: 12),
                     Expanded(
@@ -241,7 +245,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
 
   Future<void> _loadCats() async {
     try {
-      final s = await Supabase.instance.client.from('store_settings').select('category_order,category_names').maybeSingle();
+      final s = await Supabase.instance.client.from('store_settings').select('category_order,category_names').eq('branch_id', BranchFilter.settingsId).maybeSingle();
       final order = List<String>.from((s?['category_order'] as List?) ?? []);
       final names = Map<String, dynamic>.from((s?['category_names'] as Map?) ?? {});
       final list = <Map<String, String>>[

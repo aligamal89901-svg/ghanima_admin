@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../branch_filter.dart';
 
 import 'package:flutter/foundation.dart';
 import '../models/store_settings_model.dart';
@@ -8,7 +9,7 @@ import '../services/supabase_service.dart';
 class SettingsController extends ChangeNotifier {
   StoreSettings? _settings;
   bool _loaded = false;
-  String _rowId = 'store';
+  String get _rowId => BranchFilter.settingsId == 1 ? 'store' : 'store_branch_${BranchFilter.settingsId}';
 
   StoreSettings? get settings => _settings;
   bool get isLoaded => _loaded;
@@ -41,7 +42,7 @@ class SettingsController extends ChangeNotifier {
   Future<void> load() async {
     if (_loaded) return;
     try {
-      final row = await SupabaseService.client.from('store_settings').select().maybeSingle();
+      final row = await SupabaseService.client.from('store_settings').select().eq('branch_id', BranchFilter.settingsId).maybeSingle();
       if (row != null) {
         _rowId = (row['id'] as String?) ?? 'store';
         _settings = StoreSettings(
@@ -71,7 +72,7 @@ class SettingsController extends ChangeNotifier {
     await StorageService.saveSettings(newSettings);
     try {
       await SupabaseService.client.from('store_settings').upsert({
-        'id': _rowId,
+        'id': _rowId, 'branch_id': BranchFilter.settingsId,
         'address': newSettings.address,
         'map_url': newSettings.mapUrl,
         'shop_phone': newSettings.shopPhone,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/branch_filter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/theme/app_theme.dart';
 import 'admin_ui.dart';
@@ -19,7 +20,7 @@ class _AdminVoiceSettingsScreenState extends State<AdminVoiceSettingsScreen> {
   void initState() { super.initState(); _load(); }
 
   Future<void> _load() async {
-    final s = await _c.from('store_settings').select('voice_enabled').maybeSingle();
+    final s = await _c.from('store_settings').select('voice_enabled').eq('branch_id', BranchFilter.settingsId).maybeSingle();
     final d = await _c.from('drivers').select('id,name,voice_enabled').order('created_at');
     if (mounted) setState(() { _global = (s?['voice_enabled'] as bool?) ?? true; _drivers = List<Map<String, dynamic>>.from(d); _loading = false; });
   }
