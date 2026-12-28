@@ -107,7 +107,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
               borderRadius: BorderRadius.circular(24),
               child: Image.asset(
                 'assets/images/store_logo.png',
-                width: double.infinity,
+                width: 420, height: 300,
                 fit: BoxFit.fitWidth,
               ),
             ),

@@ -434,7 +434,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(onPressed: _uploading ? null : _pickImage, icon: const Icon(Icons.upload_file), label: Text(_imageBytes == null && (_imageUrl == null || _imageUrl!.isEmpty) ? 'اختيار صورة البطاقة' : 'تغيير صورة البطاقة')),
-            const Text('المقاس المطلوب: 1200×500 بكسل (نسبة 2.4:1) — JPG أو PNG أو WebP. سيقصّ التطبيق الصورة من المنتصف ويضبطها تلقائياً على هذا المقاس لتظهر متناسقة، فاترك النصوص والعناصر المهمة بعيدة عن الحواف.', style: TextStyle(color: Colors.black54, fontSize: 12, height: 1.5)),
+                'المقاس المطلوب لصورة العرض: 1200×500 بكسل (2.4:1) وستظهر الصورة كاملة دون قص',
           ],
           const SizedBox(height: 16),
           if (_cardType == 'text') ...[
@@ -495,6 +495,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
             ],
           ),
           ],
+          if (_cardType == 'text') ...[
           const SizedBox(height: 16),
           const Text('نهاية العرض', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
           const SizedBox(height: 8),
@@ -537,6 +538,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
               ),
             ],
           ),
+          ],
           if (_errorText != null) ...[
             const SizedBox(height: 8),
             Text(_errorText!, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFD32F2F))),
