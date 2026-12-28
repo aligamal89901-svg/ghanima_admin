@@ -42,6 +42,22 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
     _shopPhoneController.text = settings.shopPhone;
     _noteController.text = settings.politeNote;
     _shifts = List.of(settings.shifts);
+    _loadForBranch();
+  }
+
+  Future<void> _loadForBranch() async {
+    final id = BranchFilter.filterId;
+    if (id != null) await BranchFilter.select(id);
+    await widget.settings.load();
+    if (!mounted) return;
+    final s = widget.settings.settings ?? const StoreSettings(address: '', mapUrl: '', shopPhone: '', politeNote: '', shifts: []);
+    setState(() {
+      _addressController.text = s.address;
+      _mapController.text = s.mapUrl;
+      _shopPhoneController.text = s.shopPhone;
+      _noteController.text = s.politeNote;
+      _shifts = List.of(s.shifts);
+    });
   }
 
   @override
@@ -167,12 +183,12 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
- BranchFilterBar(onChanged: () { widget.settings.load(); }),
+ BranchFilterBar(showAll: false, onChanged: _loadForBranch),
           _field(_addressController, 'العنوان'),
           const SizedBox(height: 12),
           _field(_mapController, 'رابط الخريطة'),
           const SizedBox(height: 12),
-          _field(_shopPhoneController, 'رقم المحل', keyboard: TextInputType.phone),
+          _field(_shopPhoneController, 'رقم هاتف الفرع المحدد', keyboard: TextInputType.phone),
           const SizedBox(height: 12),
           _field(_noteController, 'ملاحظة الأوقات'),
           const SizedBox(height: 24),

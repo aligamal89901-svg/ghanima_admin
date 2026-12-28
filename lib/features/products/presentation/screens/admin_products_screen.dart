@@ -158,22 +158,19 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
         listenable: widget.products,
         builder: (context, child) {
           final items = widget.products.items;
-          if (items.isEmpty) {
-            return const Center(child: Text('لا توجد منتجات، أضف أول منتج بزر +.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textSecondary)));
-          }
           return ListView.separated(
             padding: const EdgeInsets.all(16),
-            itemCount: items.length,
+            itemCount: items.isEmpty ? 2 : items.length + 1,
             separatorBuilder: (context, index) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
-              final product = items[index];
+              if (index == 0) return BranchFilterBar(onChanged: () { widget.products.load(); });
+          if (items.isEmpty) return const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('لا توجد منتجات في هذا الفرع')));
+          final product = items[index - 1];
               return Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.divider)),
                 child: Row(
                   children: [
- StatefulBuilder(builder: (ctx, setLocal) => BranchChoiceField(value: BranchFilter.formBranchId, onChanged: (v) { BranchFilter.formBranchId = v; BranchFilter.formTouched = true; setLocal(() {}); })),
- BranchFilterBar(onChanged: () { widget.products.load(); }),
                     _ImageFrame(url: product.imageUrl, size: 56),
                     const SizedBox(width: 12),
                     Expanded(

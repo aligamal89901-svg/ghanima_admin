@@ -24,7 +24,7 @@ class BranchFilter {
   static int get selectedId => settingsId;
   static List<BranchInfo> branches = const [
     BranchInfo(1, 'غنيمة'),
-    BranchInfo(2, 'الفرع الثاني (اسم مؤقت)'),
+    BranchInfo(2, 'تموينات بحران', address: 'العقاد بجانب مسجد البر بالعقاد', logoUrl: 'https://vulfjjlptgzbqiuxwpij.supabase.co/storage/v1/object/public/store-images/50e69afccd86c16658007462ea790b185e045e5c8030e54bc537ed94368ccbde.jpg'),
   ];
   static BranchInfo get selected => branches.firstWhere((b) => b.id == selectedId, orElse: () => branches.first);
   static String nameFor(int id) {
@@ -55,7 +55,8 @@ class BranchFilter {
 }
 class BranchFilterBar extends StatefulWidget {
   final VoidCallback onChanged;
-  const BranchFilterBar({super.key, required this.onChanged});
+  final bool showAll;
+  const BranchFilterBar({super.key, required this.onChanged, this.showAll = true});
   @override
   State<BranchFilterBar> createState() => _BranchFilterBarState();
 }
@@ -66,8 +67,8 @@ class _BranchFilterBarState extends State<BranchFilterBar> {
   Widget build(BuildContext context) {
     return Directionality(textDirection: TextDirection.rtl, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: Row(children: [
       const Icon(Icons.storefront), const SizedBox(width: 8), const Text('الفرع: '),
-      DropdownButton<int?>(value: BranchFilter.filterId, items: [
-        const DropdownMenuItem<int?>(value: null, child: Text('الكل (مجمعة)')),
+      DropdownButton<int?>(value: widget.showAll ? BranchFilter.filterId : BranchFilter.settingsId, items: [
+        if (widget.showAll) const DropdownMenuItem<int?>(value: null, child: Text('الكل (مجمعة)')),
         ...BranchFilter.branches.map((b) => DropdownMenuItem<int?>(value: b.id, child: Text(b.name))),
       ], onChanged: (v) { setState(() => BranchFilter.filterId = v); if (v != null) BranchFilter.select(v); widget.onChanged(); }),
     ])));
