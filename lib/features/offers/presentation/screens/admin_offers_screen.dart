@@ -145,40 +145,7 @@ class _AdminOffersScreenState extends State<AdminOffersScreen> {
                 ),
               Expanded(
                 child: items.isEmpty
-                    ? const Center(child: Text('لا توجد عروض، أضف أول عرض بزر +.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textSecondary)))
-                    : ListView.separated(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: items.length,
-                        separatorBuilder: (context, index) => const SizedBox(height: 12),
-                        itemBuilder: (context, index) {
-                          final offer = items[index];
-                          return Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.divider)),
-                            child: Column(
-                              children: [
-                                ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: offer.isImageCard
-                        ? AspectRatio(aspectRatio: 1200 / 500, child: Image.network(offer.imageUrl!, width: double.infinity, fit: BoxFit.contain))
-                        : Container(
-                            width: double.infinity,
-                                    padding: const EdgeInsets.all(16),
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(colors: [offer.startColor, offer.endColor], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(8)),
-                                              child: Text(offer.badge, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 10, fontWeight: FontWeight.w600, color: Colors.white)),
-                                            ),
-                                            const Spacer(),
-                                            Text('-${offer.discountPercent}٪', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white)),
+                    ? const Center(child: Text('لا توجد عروض، أضف أول عرض بزر +.'المقاس المطلوب لصورة العرض: 1200×500 بكسل (2.4:1) وستظهر الصورة كاملة دون قص'-${offer.discountPercent}٪', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white)),
                                           ],
                                         ),
                                         const SizedBox(height: 8),
@@ -350,6 +317,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
       return;
     }
     if (_cardType == 'text' && (_endDate == null || _endTime == null)) {
+      if (_cardType == 'text') ...[
       setState(() => _errorText = 'حدد تاريخ ووقت نهاية العرض.');
       return;
     }
@@ -357,7 +325,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
     final endAt = _endDate == null ? DateTime.now().add(const Duration(days: 365)) : DateTime(_endDate!.year, _endDate!.month, _endDate!.day, _endTime?.hour ?? 23, _endTime?.minute ?? 59);
 
     if (_cardType == 'image' && _imageBytes == null && (_imageUrl == null || _imageUrl!.trim().isEmpty)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اختر صورة البطاقة أولاً — المقاس المطلوب 1200×500 بكسل')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('المقاس المطلوب لصورة العرض: 1200×500 بكسل (2.4:1) وستظهر الصورة كاملة دون قص')));
       return;
     }
     String? imageUrl = _cardType == 'image' ? _imageUrl : null;
@@ -419,22 +387,8 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
             ChoiceChip(label: const Text('بطاقة نص'), selected: _cardType == 'text', onSelected: (_) => setState(() => _cardType = 'text')),
             ChoiceChip(label: const Text('بطاقة صورة'), selected: _cardType == 'image', onSelected: (_) => setState(() => _cardType = 'image')),
           ]),
-          if (_cardType == 'image') ...[
-            const SizedBox(height: 12),
-            AspectRatio(
-              aspectRatio: 1200 / 500,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: _imageBytes != null
-                    ? Image.memory(_imageBytes!, fit: BoxFit.contain)
-                    : (_imageUrl != null && _imageUrl!.trim().isNotEmpty
-                        ? Image.network(_imageUrl!, fit: BoxFit.contain)
-                        : Container(color: Colors.grey.shade200, alignment: Alignment.center, child: const Icon(Icons.image_outlined, size: 44, color: Colors.black38))),
-              ),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(onPressed: _uploading ? null : _pickImage, icon: const Icon(Icons.upload_file), label: Text(_imageBytes == null && (_imageUrl == null || _imageUrl!.isEmpty) ? 'اختيار صورة البطاقة' : 'تغيير صورة البطاقة')),
-            const Text('المقاس المطلوب: 1200×500 بكسل (نسبة 2.4:1) — JPG أو PNG أو WebP. سيقصّ التطبيق الصورة من المنتصف ويضبطها تلقائياً على هذا المقاس لتظهر متناسقة، فاترك النصوص والعناصر المهمة بعيدة عن الحواف.', style: TextStyle(color: Colors.black54, fontSize: 12, height: 1.5)),
+          if (_cardType == 'image'المقاس المطلوب لصورة العرض: 1200×500 بكسل (2.4:1) وستظهر الصورة كاملة دون قص'اختيار صورة البطاقة' : 'تغيير صورة البطاقة')),
+            const Text('المقاس المطلوب لصورة العرض: 1200×500 بكسل (2.4:1) وستظهر الصورة كاملة دون قص', style: TextStyle(color: Colors.black54, fontSize: 12, height: 1.5)),
           ],
           const SizedBox(height: 16),
           if (_cardType == 'text') ...[
@@ -537,6 +491,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
               ),
             ],
           ),
+      ],
           if (_errorText != null) ...[
             const SizedBox(height: 8),
             Text(_errorText!, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFD32F2F))),
