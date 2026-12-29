@@ -45,7 +45,7 @@ class ProductsController extends ChangeNotifier {
       _lastLoad = DateTime.now();
       notifyListeners();
     } catch (e) {
-      loadError = 'فشل إضافة المنتج: $e';
+      loadError = 'فشل إضافة المنتج: $e'; rethrow;
       debugPrint('Add product error: $e');
       notifyListeners();
     }
@@ -53,13 +53,13 @@ class ProductsController extends ChangeNotifier {
 
   Future<void> update(Product product) async {
     final index = _items.indexWhere((p) => p.id == product.id);
-    if (index == -1) return;
+    
     try {
       await SupabaseService.updateProduct(product.id, product.toJson());
-      _items[index] = product;
+      if (index == -1) { _items.add(product); } else { _items[index] = product; }
       notifyListeners();
     } catch (e) {
-      loadError = 'فشل تعديل المنتج: $e';
+      loadError = 'فشل تعديل المنتج: $e'; rethrow;
       debugPrint('Update product error: $e');
       notifyListeners();
     }
