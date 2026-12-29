@@ -38,7 +38,7 @@ class ProductsController extends ChangeNotifier {
     }
   }
 
-  Future<void> add(Product product) async {
+  Future<void> setHidden(Product product, bool hidden) => update(product.copyWith(isHidden: hidden)); Future<void> setOutOfStock(Product product, bool out) => update(product.copyWith(isOutOfStock: out)); Future<void> add(Product product) async {
     try {
       await SupabaseService.insertProduct(product.toJson());
       _items.add(product);

@@ -88,7 +88,7 @@ class AdminProductsScreen extends StatefulWidget {
   State<AdminProductsScreen> createState() => _AdminProductsScreenState();
 }
 
-class _AdminProductsScreenState extends State<AdminProductsScreen> { final _searchController = TextEditingController(); String _query = ''; @override void dispose() { _searchController.dispose(); super.dispose(); } Widget _searchBar() { return Container(color: AppColors.background, padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: TextField(controller: _searchController, onChanged: (v) => setState(() => _query = v), textInputAction: TextInputAction.search, decoration: InputDecoration(hintText: 'ابحث عن منتج بالاسم…', hintStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary), prefixIcon: const Icon(Icons.search, color: AppColors.primary), suffixIcon: _query.isEmpty ? null : IconButton(icon: const Icon(Icons.clear), onPressed: () { _searchController.clear(); setState(() => _query = ''); }), filled: true, fillColor: AppColors.surface, border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AppColors.primary.withValues(alpha: 0.35))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AppColors.primary, width: 1.5)), ), ), ); }
+class _AdminProductsScreenState extends State<AdminProductsScreen> { final _searchController = TextEditingController(); String _query = ''; bool _showVisible = false; @override void dispose() { _searchController.dispose(); super.dispose(); } Widget _tabsBar() { return ListenableBuilder(listenable: widget.products, builder: (context, child) { final visible = widget.products.items.where((p) => p.isVisibleToCustomer).length; final hidden = widget.products.items.length - visible; Widget tab(String label, bool selected, VoidCallback onTap) => Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: ElevatedButton(onPressed: onTap, style: ElevatedButton.styleFrom(backgroundColor: selected ? AppColors.primary : AppColors.surface, foregroundColor: selected ? Colors.white : AppColors.textPrimary, elevation: 0, padding: const EdgeInsets.symmetric(vertical: 10), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: AppColors.primary.withValues(alpha: 0.4)))), child: Text(label, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700))))); return Container(color: AppColors.background, padding: const EdgeInsets.fromLTRB(12, 8, 12, 4), child: Row(children: [tab('غير ظاهر للعميل ($hidden)', !_showVisible, () => setState(() => _showVisible = false)), tab('ظاهر للعميل ($visible)', _showVisible, () => setState(() => _showVisible = true))])); }); } Widget _productActions(Product product) { Widget btn(String label, IconData icon, Color color, VoidCallback onTap) => Padding(padding: const EdgeInsets.only(top: 8, left: 6), child: OutlinedButton.icon(onPressed: onTap, icon: Icon(icon, size: 16), label: Text(label, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w700)), style: OutlinedButton.styleFrom(foregroundColor: color, side: BorderSide(color: color), padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))))); void snack(String msg) { ScaffoldMessenger.of(context)..hideCurrentSnackBar()..showSnackBar(SnackBar(content: Text(msg, style: const TextStyle(fontFamily: AppTextStyles.fontFamily)))); } if (_showVisible) { return Wrap(children: [btn('إخفاء', Icons.visibility_off_outlined, const Color(0xFFD32F2F), () async { await widget.products.setHidden(product, true); if (mounted) snack('تم إخفاء «${product.name}» عن العميل'); }), btn(product.isOutOfStock ? 'إلغاء نفدت الكمية' : 'نفدت الكمية', Icons.inventory_2_outlined, product.isOutOfStock ? AppColors.primary : const Color(0xFFE65100), () async { await widget.products.setOutOfStock(product, !product.isOutOfStock); if (mounted) snack(product.isOutOfStock ? 'أصبح «${product.name}» متوفراً للطلب' : 'تم تعيين «${product.name}» كنفدت الكمية'); })]); } if (product.isHidden && product.hasImage) { return Wrap(children: [btn('إظهار للعميل', Icons.visibility_outlined, AppColors.primary, () async { await widget.products.setHidden(product, false); if (mounted) snack('أصبح «${product.name}» ظاهراً للعميل'); })]); } return const Padding(padding: EdgeInsets.only(top: 6), child: Text('بلا صورة — أضف صورة ليظهر للعميل', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11.5, color: Color(0xFFE65100), fontWeight: FontWeight.w700))); } Widget _searchBar() { return Container(color: AppColors.background, padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: TextField(controller: _searchController, onChanged: (v) => setState(() => _query = v), textInputAction: TextInputAction.search, decoration: InputDecoration(hintText: 'ابحث عن منتج بالاسم…', hintStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary), prefixIcon: const Icon(Icons.search, color: AppColors.primary), suffixIcon: _query.isEmpty ? null : IconButton(icon: const Icon(Icons.clear), onPressed: () { _searchController.clear(); setState(() => _query = ''); }), filled: true, fillColor: AppColors.surface, border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AppColors.primary.withValues(alpha: 0.35))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AppColors.primary, width: 1.5)), ), ), ); }
   Map<String, String> _names = {};
 
   @override
@@ -154,17 +154,17 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> { final _sear
         onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => ProductFormScreen(products: widget.products, product: null))),
         child: const Icon(Icons.add, color: Colors.white),
       ),
-      body: Column(children: [_searchBar(), Expanded(child: ListenableBuilder(
+      body: Column(children: [_searchBar(), _tabsBar(), Expanded(child: ListenableBuilder(
         listenable: widget.products,
         builder: (context, child) {
-          final q = _query.trim().toLowerCase(); final items = q.isEmpty ? widget.products.items : widget.products.items.where((p) => p.name.toLowerCase().contains(q)).toList();
+          final q = _query.trim().toLowerCase(); final all = q.isEmpty ? widget.products.items : widget.products.items.where((p) => p.name.toLowerCase().contains(q)).toList(); final items = all.where((p) => _showVisible ? p.isVisibleToCustomer : !p.isVisibleToCustomer).toList();
           return ListView.separated(
             padding: const EdgeInsets.all(16),
             itemCount: items.isEmpty ? 2 : items.length + 1,
             separatorBuilder: (context, index) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
               if (index == 0) return BranchFilterBar(onChanged: () { widget.products.load(); });
-          if (items.isEmpty) return Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(_query.trim().isEmpty ? 'لا توجد منتجات في هذا الفرع.' : 'لا منتجات مطابقة لبحثك.')));
+          if (items.isEmpty) return Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(_query.trim().isNotEmpty ? 'لا منتجات مطابقة لبحثك.' : (_showVisible ? 'لا منتجات ظاهرة للعميل.' : 'لا منتجات غير ظاهرة للعميل.'))));
           final product = items[index - 1];
               return Container(
                 padding: const EdgeInsets.all(12),
@@ -180,6 +180,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> { final _sear
                           Text(product.name, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
                           const SizedBox(height: 2),
                           Text('${product.price.toStringAsFixed(2)} ${AppConstants.currency} • ${_catName(product.categoryId)}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
+_productActions(product),
                         ],
                       ),
                     ),
@@ -300,7 +301,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       unit: unit,
       categoryId: _categoryId!,
       description: _descriptionController.text.trim(),
-      imageUrl: _imageBase64,
+      imageUrl: _imageBase64, isHidden: widget.product?.isHidden ?? false, isOutOfStock: widget.product?.isOutOfStock ?? false,
     );
 
     if (widget.product == null) {

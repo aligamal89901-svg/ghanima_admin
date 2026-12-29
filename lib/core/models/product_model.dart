@@ -5,7 +5,7 @@ class Product {
   final String unit;
   final String categoryId;
   final String description;
-  final String? imageUrl;
+  final String? imageUrl; final bool isHidden; final bool isOutOfStock; bool get hasImage => imageUrl != null && imageUrl!.trim().isNotEmpty; bool get isVisibleToCustomer => hasImage && !isHidden;
 
   const Product({
     required this.id,
@@ -14,7 +14,7 @@ class Product {
     this.unit = '',
     required this.categoryId,
     required this.description,
-    this.imageUrl,
+    this.imageUrl, this.isHidden = false, this.isOutOfStock = false,
   });
 
   Product copyWith({
@@ -23,7 +23,7 @@ class Product {
     String? unit,
     String? categoryId,
     String? description,
-    String? imageUrl,
+    String? imageUrl, bool? isHidden, bool? isOutOfStock,
   }) {
     return Product(
       id: id,
@@ -32,7 +32,7 @@ class Product {
       unit: unit ?? this.unit,
       categoryId: categoryId ?? this.categoryId,
       description: description ?? this.description,
-      imageUrl: imageUrl ?? this.imageUrl,
+      imageUrl: imageUrl ?? this.imageUrl, isHidden: isHidden ?? this.isHidden, isOutOfStock: isOutOfStock ?? this.isOutOfStock,
     );
   }
 
@@ -44,7 +44,7 @@ class Product {
         'unit': unit.isEmpty ? null : unit,
         'category_id': categoryId,
         'description': description,
-        'image_url': imageUrl,
+        'image_url': imageUrl, 'is_hidden': isHidden, 'is_out_of_stock': isOutOfStock,
       };
 
   Map<String, dynamic> toJson() => toRow();
@@ -60,7 +60,7 @@ class Product {
       unit: (row['unit'] as String?) ?? '',
       categoryId: (row['category_id'] as String?) ?? '',
       description: (row['description'] as String?) ?? '',
-      imageUrl: (row['image_url'] as String?) ?? (row['imageUrl'] as String?),
+      imageUrl: (row['image_url'] as String?) ?? (row['imageUrl'] as String?), isHidden: row['is_hidden'] == true, isOutOfStock: row['is_out_of_stock'] == true,
     );
   }
 }
