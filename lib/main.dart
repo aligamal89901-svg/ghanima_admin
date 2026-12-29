@@ -104,7 +104,7 @@ class _AdminAppState extends State<AdminApp> {
 
   Future<void> _load() async {
     try {
-      await Future.wait([
+      if (mounted) setState(() => _ready = true); await Future.wait([
         widget.products.load(),
         widget.orders.load(),
         widget.settings.load(),
