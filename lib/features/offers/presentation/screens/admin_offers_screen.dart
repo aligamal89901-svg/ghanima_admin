@@ -134,7 +134,7 @@ class _AdminOffersScreenState extends State<AdminOffersScreen> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: const Color(0xFFD32F2F).withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: const Color(0xFFD32F2F).withValues(alpha: 0.4)),
                   ),
                   child: Row(children: [
@@ -154,11 +154,11 @@ class _AdminOffersScreenState extends State<AdminOffersScreen> {
                           final offer = items[index];
                           return Container(
                             padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.divider)),
+                            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.divider)),
                             child: Column(
                               children: [
                                 ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(20),
                     child: offer.isImageCard
                         ? AspectRatio(aspectRatio: 1200 / 500, child: Image.network(offer.imageUrl!, width: double.infinity, fit: BoxFit.contain))
                         : Container(
@@ -174,7 +174,7 @@ class _AdminOffersScreenState extends State<AdminOffersScreen> {
                                           children: [
                                             Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(8)),
+                                              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(20)),
                                               child: Text(offer.badge, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 10, fontWeight: FontWeight.w600, color: Colors.white)),
                                             ),
                                             const Spacer(),
@@ -424,7 +424,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
             AspectRatio(
               aspectRatio: 1200 / 500,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(20),
                 child: _imageBytes != null
                     ? Image.memory(_imageBytes!, fit: BoxFit.contain)
                     : (_imageUrl != null && _imageUrl!.trim().isNotEmpty
@@ -452,7 +452,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.divider)),
+            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.divider)),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
                 value: _categoryId,
@@ -486,7 +486,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
                     height: 44,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(colors: [Color(_gradients[i][0]), Color(_gradients[i][1])], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: i == _gradientIndex ? AppColors.primary : Colors.transparent, width: 3),
                     ),
                     child: i == _gradientIndex ? const Icon(Icons.check, color: Colors.white, size: 18) : null,
@@ -506,7 +506,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
                   onTap: _pickDate,
                   child: Container(
                     height: 48,
-                    decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.divider)),
+                    decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.divider)),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -524,7 +524,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
                   onTap: _pickTime,
                   child: Container(
                     height: 48,
-                    decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.divider)),
+                    decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.divider)),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -550,7 +550,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
               height: 52,
               decoration: BoxDecoration(
                 gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(20),
               ),
               alignment: Alignment.center,
               child: const Text('حفظ العرض', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
@@ -572,9 +572,9 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
         hintStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
         filled: true,
         fillColor: AppColors.surface,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AppColors.divider)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AppColors.primary)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide(color: AppColors.divider)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: const BorderSide(color: AppColors.primary)),
       ),
     );
   }

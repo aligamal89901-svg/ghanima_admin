@@ -105,11 +105,11 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
             const SizedBox(height: 24),
             Center(child: Center(child: ClipRRect(
               borderRadius: BorderRadius.circular(24),
-              child: Image.asset(
+              child: ClipRRect(borderRadius: BorderRadius.circular(24), child: Image.asset(
                 'assets/images/store_logo.png',
                 width: 420, height: 300,
                 fit: BoxFit.contain,
-              ),),
+              )),),
             ),),
             const SizedBox(height: 24),
             const Text(

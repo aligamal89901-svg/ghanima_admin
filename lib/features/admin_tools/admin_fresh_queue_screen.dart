@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'delivery_method.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -67,7 +68,7 @@ class _AdminFreshQueueScreenState extends State<AdminFreshQueueScreen> {
                         AdminUi.iconTile(Icons.photo_camera_rounded),
                         const SizedBox(width: 12),
                         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(r['product_name'] as String, style: AdminUi.title),
+                          Text('${DeliveryMethodInfo.cleanName(r)} • ${DeliveryMethodInfo.label(r)}'),
                           const SizedBox(height: 2),
                           Text('العميل ينتظر صورة الجودة اليوم', style: AdminUi.sub),
                         ])),

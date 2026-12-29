@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'delivery_method.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -150,7 +151,7 @@ class _AdminVoiceOrdersScreenState extends State<AdminVoiceOrdersScreen> {
                           ),
                           const SizedBox(width: 12),
                           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('طلب صوتي • ${v['duration_sec'] ?? 0} ث', style: AdminUi.title),
+                            Text('طلب صوتي • ${v['duration_sec'] ?? 0} ث • ${DeliveryMethodInfo.label(v)}', style: AdminUi.title),
                             const SizedBox(height: 2),
                             Text(v['status'] as String, style: AdminUi.sub),
                           ])),
