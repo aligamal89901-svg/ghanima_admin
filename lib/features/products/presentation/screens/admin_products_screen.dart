@@ -225,7 +225,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
 
   String? _categoryId;
   String? _imageBase64;
-  String? _errorText;
+  String? _errorText; bool _saving = false;
   List<Map<String, String>> _cats = [];
 
   @override
@@ -280,7 +280,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     setState(() => _imageBase64 = base64Encode(bytes));
   }
 
-  void _save() {
+  Future<void> _save() async { if (_saving) return;
     final name = _nameController.text.trim();
     final price = double.tryParse(_priceController.text.trim());
     final unit = _unitController.text.trim();
@@ -398,7 +398,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 borderRadius: BorderRadius.circular(14),
               ),
               alignment: Alignment.center,
-              child: const Text('حفظ', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
+              child: Text(_saving ? 'جارٍ الحفظ...' : 'حفظ', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
             ),
           ),
         ],
