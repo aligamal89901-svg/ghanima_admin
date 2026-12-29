@@ -304,12 +304,12 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       imageUrl: _imageBase64, isHidden: widget.product?.isHidden ?? false, isOutOfStock: widget.product?.isOutOfStock ?? false,
     );
 
-    if (widget.product == null) {
-      widget.products.add(product);
+    setState(() { _saving = true; _errorText = null; }); try { if (widget.product == null) {
+      await widget.products.add(product);
     } else {
-      widget.products.update(product);
+      await widget.products.update(product);
     }
-    Navigator.of(context).pop();
+    if (!mounted) return; Navigator.of(context).pop(); } catch (e) { if (!mounted) return; setState(() { _saving = false; _errorText = 'لم يتم الحفظ في قاعدة البيانات: $e'; }); ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('لم يتم حفظ المنتج: $e'), action: SnackBarAction(label: 'إعادة المحاولة', onPressed: _save))); }
   }
 
   @override
