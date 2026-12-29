@@ -164,7 +164,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> { final _sear
             separatorBuilder: (context, index) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
               if (index == 0) return BranchFilterBar(onChanged: () { widget.products.load(); });
-          if (items.isEmpty) return Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(_query.trim().isNotEmpty ? 'لا منتجات مطابقة لبحثك.' : (_showVisible ? 'لا منتجات ظاهرة للعميل.' : 'لا منتجات غير ظاهرة للعميل.'))));
+          if (items.isEmpty) return Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(widget.products.loadError ?? (_query.trim().isNotEmpty ? 'لا منتجات مطابقة لبحثك.' : (_showVisible ? 'لا منتجات ظاهرة للعميل.' : 'لا منتجات غير ظاهرة للعميل.')))));
           final product = items[index - 1];
               return Container(
                 padding: const EdgeInsets.all(12),
