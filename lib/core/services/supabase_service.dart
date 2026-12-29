@@ -34,7 +34,7 @@ class SupabaseService {
      final rows = await client.from('products').insert(product).select('id,image_url,is_hidden'); if (rows.isEmpty) throw StateError('لم يتم تأكيد حفظ المنتج في قاعدة البيانات'); if ((product['image_url']?.toString().trim().isNotEmpty ?? false) && (rows.first['image_url']?.toString().trim().isEmpty ?? true)) throw StateError('لم تُحفظ صورة المنتج في قاعدة البيانات'); }
   static Future<void> updateProduct(String id, Map<String, dynamic> product) async {
      final rows = await client.from('products').update(product).eq('id', id).select('id,image_url,is_hidden'); if (rows.isEmpty) throw StateError('لم يتم تأكيد حفظ المنتج في قاعدة البيانات'); if ((product['image_url']?.toString().trim().isNotEmpty ?? false) && (rows.first['image_url']?.toString().trim().isEmpty ?? true)) throw StateError('لم تُحفظ صورة المنتج في قاعدة البيانات'); }
-  static Future<void> deleteProduct(String id) async { await client.from('products').delete().eq('id', id); }
+  static Future<void> deleteProduct(String id) async { final rows = await client.from('products').delete().eq('id', id).select('id'); if (rows.isEmpty) { final still = await client.from('products').select('id').eq('id', id).maybeSingle(); if (still != null) throw StateError('لم يتم حذف المنتج من قاعدة البيانات: تحقق من صلاحية الحذف أو ارتباطه بطلبات'); } }
 
   // ===== Store Settings =====
   static Future<Map<String, dynamic>?> fetchSettings(String id) async {
