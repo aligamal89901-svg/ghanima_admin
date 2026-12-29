@@ -4,16 +4,16 @@ import '../services/supabase_service.dart';
 
 class ProductsController extends ChangeNotifier {
   final List<Product> _items = [];
-  bool _loaded = false;
+  bool _loaded = false; bool _refreshing = false;
   DateTime? _lastLoad;
   String? loadError;
 
   List<Product> get items => List.unmodifiable(_items);
   bool get isLoaded => _loaded;
 
-  Future<void> load() async {
+  Future<void> load({bool force = false}) async {
     final now = DateTime.now();
-    if (_loaded && _lastLoad != null && now.difference(_lastLoad!) < const Duration(seconds: 5)) return;
+    if (!force && _loaded && _items.isNotEmpty && _lastLoad != null && now.difference(_lastLoad!) < const Duration(minutes: 5)) { if (now.difference(_lastLoad!) > const Duration(seconds: 45) && !_refreshing) { _refreshing = true; load(force: true).whenComplete(() => _refreshing = false); } return; }
     _lastLoad = now;
     try {
       final rows = await SupabaseService.fetchProducts();
@@ -59,7 +59,7 @@ class ProductsController extends ChangeNotifier {
       if (index == -1) { _items.add(product); } else { _items[index] = product; }
       notifyListeners();
     } catch (e) {
-      loadError = 'فشل تعديل المنتج: $e'; rethrow;
+      loadError = 'فشل تعديل المنتج: $e'; notifyListeners(); rethrow; rethrow;
       debugPrint('Update product error: $e');
       notifyListeners();
     }
@@ -71,7 +71,7 @@ class ProductsController extends ChangeNotifier {
       _items.removeWhere((p) => p.id == id);
       notifyListeners();
     } catch (e) {
-      loadError = 'فشل حذف المنتج: $e';
+      loadError = 'فشل حذف المنتج: $e'; notifyListeners(); rethrow;
       debugPrint('Delete product error: $e');
       notifyListeners();
     }
