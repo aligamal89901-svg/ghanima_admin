@@ -28,7 +28,7 @@ class SupabaseService {
 
   // ===== Products =====
   static Future<List<Map<String, dynamic>>> fetchProducts() async {
-    final response = await client.from('products').select().order('created_at', ascending: false);
+    final all = <Map<String, dynamic>>[]; for (var from = 0; ; from += 500) { final page = await client.from('products').select('id,name,description,price,old_price,category_id,branch_id,image_url,is_hidden,is_out_of_stock,created_at').order('created_at', ascending: false).range(from, from + 499).timeout(const Duration(seconds: 30)); final rows = List<Map<String, dynamic>>.from(page); all.addAll(rows); if (rows.length < 500) break; } final response = all;
     return List<Map<String, dynamic>>.from(response).where((r) => BranchFilter.matches((r['branch_id'] as num?)?.toInt() ?? 1)).toList();
   }
   static Future<void> insertProduct(Map<String, dynamic> product) async {
