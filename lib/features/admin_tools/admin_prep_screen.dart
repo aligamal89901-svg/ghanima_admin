@@ -17,44 +17,93 @@ class _AdminPrepScreenState extends State<AdminPrepScreen> {
   final Map<String, Map<String, int>> _avail = {};
   final Map<String, String> _pay = {};
   bool _loading = true;
+  String? _error;
   String? _expanded;
   bool _busy = false;
 
   @override
-  void initState() { super.initState(); _load(); }
+  void initState() {
+    super.initState();
+    _load();
+  }
 
   Future<void> _load() async {
-    final r = await _c.from('orders').select().inFilter('status', ['received', 'reviewing', 'preparing', 'ready']).order('created_at', ascending: false);
-    final orders = List<Map<String, dynamic>>.from(r);
-    for (final o in orders) {
-      final it = await _c.from('order_items').select().eq('order_id', o['id'] as String);
-      final rows = List<Map<String, dynamic>>.from(it);
-      _items[o['id'] as String] = rows;
-      _avail[o['id'] as String] = {for (final x in rows) x['id'] as String: ((x['available_qty'] ?? x['quantity']) as num).toInt()};
-      _pay[o['id'] as String] = (o['payment_method'] as String?) ?? 'cash';
+    if (mounted)
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    try {
+      final r = await _c
+          .from('orders')
+          .select()
+          .inFilter('status', ['received', 'reviewing', 'preparing', 'ready'])
+          .order('created_at', ascending: false);
+      final orders = List<Map<String, dynamic>>.from(r);
+      for (final o in orders) {
+        final it = await _c
+            .from('order_items')
+            .select()
+            .eq('order_id', o['id'].toString());
+        final rows = List<Map<String, dynamic>>.from(it);
+        _items[o['id'].toString()] = rows;
+        _avail[o['id'].toString()] = {
+          for (final x in rows)
+            x['id'].toString(): ((x['available_qty'] ?? x['quantity']) as num)
+                .toInt(),
+        };
+        _pay[o['id'].toString()] = (o['payment_method'] as String?) ?? 'cash';
+      }
+      if (mounted)
+        setState(() {
+          _orders = orders;
+          _loading = false;
+        });
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
-    if (mounted) setState(() { _orders = orders; _loading = false; });
   }
 
   Future<void> _complete(Map<String, dynamic> o) async {
     setState(() => _busy = true);
-    final oid = o['id'] as String;
+    final oid = o['id'].toString();
     final rows = _items[oid] ?? [];
     final avail = _avail[oid] ?? {};
     double total = 0;
     final invItems = <Map<String, dynamic>>[];
     for (final x in rows) {
-      final id = x['id'] as String;
+      final id = x['id'].toString();
       final q = avail[id] ?? 0;
       final price = (x['product_price'] as num).toDouble();
       final line = price * q;
       total += line;
-      await _c.from('order_items').update({'available_qty': q, 'item_status': q == 0 ? 'missing' : (q < ((x['quantity'] as num).toInt()) ? 'partial' : 'available')}).eq('id', id);
-      if (q > 0) invItems.add({'name': x['product_name'], 'qty': q, 'line_total': line});
+      await _c
+          .from('order_items')
+          .update({
+            'available_qty': q,
+            'item_status': q == 0
+                ? 'missing'
+                : (q < ((x['quantity'] as num).toInt())
+                      ? 'partial'
+                      : 'available'),
+          })
+          .eq('id', id);
+      if (q > 0)
+        invItems.add({'name': x['product_name'], 'qty': q, 'line_total': line});
     }
     final pay = _pay[oid] ?? 'cash';
     final now = DateTime.now();
-    await _c.from('orders').update({'status': 'completed', 'total': total, 'payment_method': pay, 'updated_at': now.toIso8601String()}).eq('id', oid);
+    await _c
+        .from('orders')
+        .update({
+          'status': 'completed',
+          'total': total,
+          'payment_method': pay,
+          'updated_at': now.toIso8601String(),
+        })
+        .eq('id', oid);
     await _c.from('invoices').upsert({
       'id': 'INV-$oid',
       'order_id': oid,
@@ -62,18 +111,28 @@ class _AdminPrepScreenState extends State<AdminPrepScreen> {
       'payment_method': pay,
       'payload': {
         'store_name': AppConstants.storeName,
-        'date': '${now.year}/${now.month}/${now.day} ${now.hour}:${now.minute.toString().padLeft(2, '0')}',
+        'date':
+            '${now.year}/${now.month}/${now.day} ${now.hour}:${now.minute.toString().padLeft(2, '0')}',
         'customer': o['customer_name'],
         'items': invItems,
         'total': total,
       },
     });
     if (pay == 'credit' && o['customer_device_id'] != null) {
-      await _c.from('credit_entries').insert({'device_id': o['customer_device_id'], 'order_id': oid, 'amount': total, 'kind': 'charge', 'note': 'فاتورة $oid'});
+      await _c.from('credit_entries').insert({
+        'device_id': o['customer_device_id'],
+        'order_id': oid,
+        'amount': total,
+        'kind': 'charge',
+        'note': 'فاتورة $oid',
+      });
     }
     if (mounted) {
       AdminUi.toast(context, 'اكتمل الطلب وأُرسلت الفاتورة النهائية للعميل');
-      setState(() { _busy = false; _expanded = null; });
+      setState(() {
+        _busy = false;
+        _expanded = null;
+      });
       _load();
     }
   }
@@ -82,32 +141,72 @@ class _AdminPrepScreenState extends State<AdminPrepScreen> {
   Widget build(BuildContext context) {
     return AdminUi.scaffold(
       title: 'تجهيز وفواتير',
-      body: _loading
+      body: _error != null
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.error_outline, size: 44),
+                    const SizedBox(height: 12),
+                    Text(_error!, textAlign: TextAlign.center),
+                    const SizedBox(height: 12),
+                    FilledButton(onPressed: _load, child: const Text('retry')),
+                  ],
+                ),
+              ),
+            )
+          : _loading
           ? Center(child: CircularProgressIndicator(color: AppColors.primary))
           : _orders.isEmpty
-              ? AdminUi.empty(Icons.inventory_2_outlined, 'لا طلبات نشطة للتجهيز', 'ستظهر الطلبات هنا لحظة وصولها')
-              : ListView.builder(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100), itemCount: _orders.length, itemBuilder: (c, i) {
-                  final o = _orders[i];
-                  final oid = o['id'] as String;
-                  final open = _expanded == oid;
-                  final rows = _items[oid] ?? [];
-                  final avail = _avail[oid] ?? {};
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: AdminUi.card(
-                      child: Column(children: [
+          ? AdminUi.empty(
+              Icons.inventory_2_outlined,
+              'لا طلبات نشطة للتجهيز',
+              'ستظهر الطلبات هنا لحظة وصولها',
+            )
+          : ListView.builder(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+              itemCount: _orders.length,
+              itemBuilder: (c, i) {
+                final o = _orders[i];
+                final oid = o['id'].toString();
+                final open = _expanded == oid;
+                final rows = _items[oid] ?? [];
+                final avail = _avail[oid] ?? {};
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: AdminUi.card(
+                    child: Column(
+                      children: [
                         GestureDetector(
-                          onTap: () => setState(() => _expanded = open ? null : oid),
-                          child: Row(children: [
-                            AdminUi.iconTile(Icons.receipt_long_outlined),
-                            const SizedBox(width: 12),
-                            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text('طلب $oid', style: AdminUi.title),
-                              const SizedBox(height: 2),
-                              Text('${o['customer_name']} • ${orderStatusLabelFromRaw(o['status'] as String? ?? '')} • ${o['total']} ر.ي', style: AdminUi.sub),
-                            ])),
-                            Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: AppColors.textSecondary),
-                          ]),
+                          onTap: () =>
+                              setState(() => _expanded = open ? null : oid),
+                          child: Row(
+                            children: [
+                              AdminUi.iconTile(Icons.receipt_long_outlined),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('طلب $oid', style: AdminUi.title),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '${o['customer_name']} • ${orderStatusLabelFromRaw(o['status'] as String? ?? '')} • ${o['total']} ر.ي',
+                                      style: AdminUi.sub,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(
+                                open
+                                    ? Icons.expand_less_rounded
+                                    : Icons.expand_more_rounded,
+                                color: AppColors.textSecondary,
+                              ),
+                            ],
+                          ),
                         ),
                         if (open) ...[
                           const SizedBox(height: 12),
@@ -116,48 +215,132 @@ class _AdminPrepScreenState extends State<AdminPrepScreen> {
                               padding: const EdgeInsets.only(bottom: 8),
                               child: AdminUi.card(
                                 tint: AppColors.background,
-                                child: Row(children: [
-                                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                    Text(x['product_name'] as String, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-                                    const SizedBox(height: 3),
-                                    Text('طلب العميل: ${x['quantity']}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
-                                  ])),
-                                  IconButton(icon: const Icon(Icons.remove_circle_outline_rounded, size: 22), color: AppColors.textSecondary, onPressed: () => setState(() => avail[x['id'] as String] = ((avail[x['id'] as String] ?? 0) - 1).clamp(0, 999))),
-                                  Text('${avail[x['id'] as String] ?? 0}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 15, fontWeight: FontWeight.w900, color: AppColors.primary)),
-                                  IconButton(icon: const Icon(Icons.add_circle_outline_rounded, size: 22), color: AppColors.primary, onPressed: () => setState(() => avail[x['id'] as String] = ((avail[x['id'] as String] ?? 0) + 1).clamp(0, 999))),
-                                ]),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            x['product_name'] as String,
+                                            style: const TextStyle(
+                                              fontFamily:
+                                                  AppTextStyles.fontFamily,
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppColors.textPrimary,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            'طلب العميل: ${x['quantity']}',
+                                            style: const TextStyle(
+                                              fontFamily:
+                                                  AppTextStyles.fontFamily,
+                                              fontSize: 11,
+                                              color: AppColors.textSecondary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(
+                                        Icons.remove_circle_outline_rounded,
+                                        size: 22,
+                                      ),
+                                      color: AppColors.textSecondary,
+                                      onPressed: () => setState(
+                                        () => avail[x['id'].toString()] =
+                                            ((avail[x['id'].toString()] ?? 0) -
+                                                    1)
+                                                .clamp(0, 999),
+                                      ),
+                                    ),
+                                    Text(
+                                      '${avail[x['id'].toString()] ?? 0}',
+                                      style: const TextStyle(
+                                        fontFamily: AppTextStyles.fontFamily,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w900,
+                                        color: AppColors.primary,
+                                      ),
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(
+                                        Icons.add_circle_outline_rounded,
+                                        size: 22,
+                                      ),
+                                      color: AppColors.primary,
+                                      onPressed: () => setState(
+                                        () => avail[x['id'].toString()] =
+                                            ((avail[x['id'].toString()] ?? 0) +
+                                                    1)
+                                                .clamp(0, 999),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           const SizedBox(height: 6),
                           DropdownButtonFormField<String>(
                             initialValue: _pay[oid],
-                            decoration: const InputDecoration(labelText: 'طريقة الدفع', isDense: true),
+                            decoration: const InputDecoration(
+                              labelText: 'طريقة الدفع',
+                              isDense: true,
+                            ),
                             items: const [
-                              DropdownMenuItem(value: 'cash', child: Text('نقداً عند الاستلام')),
-                              DropdownMenuItem(value: 'deposit', child: Text('إيداع بنكي')),
-                              DropdownMenuItem(value: 'credit', child: Text('على الحساب (آجل موثق)')),
+                              DropdownMenuItem(
+                                value: 'cash',
+                                child: Text('نقداً عند الاستلام'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'deposit',
+                                child: Text('إيداع بنكي'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'credit',
+                                child: Text('على الحساب (آجل موثق)'),
+                              ),
                             ],
-                            onChanged: (v) => setState(() => _pay[oid] = v ?? 'cash'),
+                            onChanged: (v) =>
+                                setState(() => _pay[oid] = v ?? 'cash'),
                           ),
                           const SizedBox(height: 10),
-                          AdminUi.primaryButton(label: 'اكتمل التجهيز — إصدار الفاتورة النهائية', icon: Icons.receipt_long_rounded, busy: _busy, onTap: () => _complete(o)),
+                          AdminUi.primaryButton(
+                            label: 'اكتمل التجهيز — إصدار الفاتورة النهائية',
+                            icon: Icons.receipt_long_rounded,
+                            busy: _busy,
+                            onTap: () => _complete(o),
+                          ),
                         ],
-                      ]),
+                      ],
                     ),
-                  );
-                }),
+                  ),
+                );
+              },
+            ),
     );
   }
 }
 
 String orderStatusLabelFromRaw(String s) {
   switch (s) {
-    case 'received': return 'تم الاستلام';
-    case 'reviewing': return 'قيد المراجعة';
-    case 'preparing': return 'قيد التجهيز';
-    case 'ready': return 'جاهز';
-    case 'completed': return 'مكتمل';
-    case 'cancelled': return 'ملغي';
-    default: return s;
+    case 'received':
+      return 'تم الاستلام';
+    case 'reviewing':
+      return 'قيد المراجعة';
+    case 'preparing':
+      return 'قيد التجهيز';
+    case 'ready':
+      return 'جاهز';
+    case 'completed':
+      return 'مكتمل';
+    case 'cancelled':
+      return 'ملغي';
+    default:
+      return s;
   }
 }

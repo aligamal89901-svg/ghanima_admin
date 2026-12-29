@@ -32,16 +32,24 @@ class OrdersController extends ChangeNotifier {
 
   Future<void> _rebuild() async {
     try {
-      final driversData = await SupabaseService.fetchDrivers();
+      final driversData = await SupabaseService.fetchDrivers().timeout(
+        const Duration(seconds: 20),
+      );
       final driversMap = <String, Driver>{};
       for (final d in driversData) {
         final driver = Driver.fromJson(d);
         driversMap[driver.id] = driver;
       }
 
-      final ordersData = await SupabaseService.fetchOrders();
-      final itemsData = await SupabaseService.fetchOrderItems();
-      final productsData = await SupabaseService.fetchProducts();
+      final ordersData = await SupabaseService.fetchOrders().timeout(
+        const Duration(seconds: 20),
+      );
+      final itemsData = await SupabaseService.fetchOrderItems().timeout(
+        const Duration(seconds: 20),
+      );
+      final productsData = await SupabaseService.fetchProducts().timeout(
+        const Duration(seconds: 20),
+      );
       final productsMap = {for (final p in productsData) p['id'] as String: p};
 
       final itemsByOrder = <String, List<Map<String, dynamic>>>{};
@@ -64,36 +72,37 @@ class OrdersController extends ChangeNotifier {
               (p) => p.id == productId,
               orElse: () => Product.fromJson(productData),
             );
-            items.add(OrderItem(
-              product: product,
-              quantity: itemRow['quantity'] as int,
-            ));
+            items.add(
+              OrderItem(product: product, quantity: itemRow['quantity'] as int),
+            );
           }
         }
 
         final driverId = orderRow['driver_id'] as String?;
         final driver = driverId != null ? driversMap[driverId] : null;
 
-        built.add(OrderModel(
-          id: orderId,
-          items: items,
-          total: (orderRow['total'] as num).toDouble(),
-          createdAt: DateTime.parse(orderRow['created_at'] as String),
-          customerName: orderRow['customer_name'] as String?,
-          customerPhone: orderRow['customer_phone'] as String?,
-          pickupLabel: orderRow['pickup_label'] as String?,
-          note: orderRow['note'] as String?,
-          driverId: driverId,
-          driverName: driver?.name,
-          deliveryFee: driver?.deliveryFee,
-          customAddress: orderRow['custom_address'] as String?,
-          latitude: (orderRow['latitude'] as num?)?.toDouble(),
-          longitude: (orderRow['longitude'] as num?)?.toDouble(),
-          status: OrderStatus.values.firstWhere(
-            (s) => s.name == orderRow['status'],
-            orElse: () => OrderStatus.received,
+        built.add(
+          OrderModel(
+            id: orderId,
+            items: items,
+            total: (orderRow['total'] as num).toDouble(),
+            createdAt: DateTime.parse(orderRow['created_at'] as String),
+            customerName: orderRow['customer_name'] as String?,
+            customerPhone: orderRow['customer_phone'] as String?,
+            pickupLabel: orderRow['pickup_label'] as String?,
+            note: orderRow['note'] as String?,
+            driverId: driverId,
+            driverName: driver?.name,
+            deliveryFee: driver?.deliveryFee,
+            customAddress: orderRow['custom_address'] as String?,
+            latitude: (orderRow['latitude'] as num?)?.toDouble(),
+            longitude: (orderRow['longitude'] as num?)?.toDouble(),
+            status: OrderStatus.values.firstWhere(
+              (s) => s.name == orderRow['status'],
+              orElse: () => OrderStatus.received,
+            ),
           ),
-        ));
+        );
       }
 
       _driversMap

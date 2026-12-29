@@ -10,9 +10,9 @@ class OrderItem {
   const OrderItem({required this.product, required this.quantity});
 
   Map<String, dynamic> toJson() => {
-        'product': product.toJson(),
-        'quantity': quantity,
-      };
+    'product': product.toJson(),
+    'quantity': quantity,
+  };
 
   factory OrderItem.fromJson(Map<String, dynamic> json) {
     return OrderItem(
@@ -93,22 +93,22 @@ class OrderModel {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'items': [for (final item in items) item.toJson()],
-        'total': total,
-        'createdAt': createdAt.millisecondsSinceEpoch,
-        'customerName': customerName,
-        'customerPhone': customerPhone,
-        'pickupLabel': pickupLabel,
-        'note': note,
-        'driverId': driverId,
-        'driverName': driverName,
-        'deliveryFee': deliveryFee,
-        'customAddress': customAddress,
-        'latitude': latitude,
-        'longitude': longitude,
-        'status': status.name,
-      };
+    'id': id,
+    'items': [for (final item in items) item.toJson()],
+    'total': total,
+    'createdAt': createdAt.millisecondsSinceEpoch,
+    'customerName': customerName,
+    'customerPhone': customerPhone,
+    'pickupLabel': pickupLabel,
+    'note': note,
+    'driverId': driverId,
+    'driverName': driverName,
+    'deliveryFee': deliveryFee,
+    'customAddress': customAddress,
+    'latitude': latitude,
+    'longitude': longitude,
+    'status': status.name,
+  };
 
   factory OrderModel.fromJson(Map<String, dynamic> json) {
     return OrderModel(
@@ -117,7 +117,7 @@ class OrderModel {
         for (final element in json['items'] as List)
           OrderItem.fromJson(element as Map<String, dynamic>),
       ],
-      total: (json['total'] as num).toDouble(),
+      total: ((json['total'] as num?) ?? 0).toDouble(),
       createdAt: DateTime.fromMillisecondsSinceEpoch(json['createdAt'] as int),
       customerName: json['customerName'] as String?,
       customerPhone: json['customerPhone'] as String?,
