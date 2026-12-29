@@ -47,7 +47,7 @@ class _AdminVoiceOrdersScreenState extends State<AdminVoiceOrdersScreen> {
       return;
     }
     try {
-      await _player.setUrl(v['audio_url'] as String);
+      await _player.setUrl((v['audio_url'] as String).split('#').first);
       await _player.play();
       setState(() => _playingId = id);
     } catch (e) {

@@ -36,18 +36,26 @@ class _AdminFreshQueueScreenState extends State<AdminFreshQueueScreen> {
   }
 
   Future<void> _shoot(Map<String, dynamic> req) async {
-    final picked = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 75);
+    final picked = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 75, maxWidth: 1600);
     if (picked == null) return;
     setState(() => _busy = true);
-    final bytes = await picked.readAsBytes();
-    final path = 'fresh/${req['id']}.jpg';
-    await _c.storage.from('store-images').uploadBinary(path, bytes, fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true));
-    final url = _c.storage.from('store-images').getPublicUrl(path);
-    await _c.from('fresh_requests').update({'status': 'done', 'image_url': url}).eq('id', req['id'] as String);
-    if (mounted) {
-      AdminUi.toast(context, 'أُرسلت الصورة للعميل');
-      setState(() => _busy = false);
-      _load();
+    try {
+      final bytes = await picked.readAsBytes();
+      if (bytes.length < 1024) throw StateError('image is empty');
+      final isPng = bytes.length > 4 && bytes[0] == 0x89 && bytes[1] == 0x50;
+      final ext = isPng ? 'png' : 'jpg';
+      final path = 'fresh/${req['id']}.$ext';
+      final client = Supabase.instance.client;
+      await client.storage.from('store-images').uploadBinary(path, bytes, fileOptions: FileOptions(contentType: isPng ? 'image/png' : 'image/jpeg', upsert: true));
+      final url = client.storage.from('store-images').getPublicUrl(path);
+      final updated = await client.from('fresh_requests').update({'status': 'done', 'image_url': url}).eq('id', req['id'] as String).select('id');
+      if ((updated as List).isEmpty) throw StateError('fresh request was not updated');
+      if (mounted) AdminUi.toast(context, '\u062a\u0645 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u0635\u0648\u0631\u0629');
+      await _load();
+    } catch (e) {
+      if (mounted) AdminUi.toast(context, '\u062a\u0639\u0630\u0631 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u0635\u0648\u0631\u0629: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
