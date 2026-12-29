@@ -88,7 +88,7 @@ class AdminProductsScreen extends StatefulWidget {
   State<AdminProductsScreen> createState() => _AdminProductsScreenState();
 }
 
-class _AdminProductsScreenState extends State<AdminProductsScreen> {
+class _AdminProductsScreenState extends State<AdminProductsScreen> { final _searchController = TextEditingController(); String _query = ''; @override void dispose() { _searchController.dispose(); super.dispose(); } Widget _searchBar() { return Container(color: AppColors.background, padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: TextField(controller: _searchController, onChanged: (v) => setState(() => _query = v), textInputAction: TextInputAction.search, decoration: InputDecoration(hintText: 'ابحث عن منتج بالاسم…', hintStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary), prefixIcon: const Icon(Icons.search, color: AppColors.primary), suffixIcon: _query.isEmpty ? null : IconButton(icon: const Icon(Icons.clear), onPressed: () { _searchController.clear(); setState(() => _query = ''); }), filled: true, fillColor: AppColors.surface, border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AppColors.primary.withValues(alpha: 0.35))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AppColors.primary, width: 1.5)), ), ), ); }
   Map<String, String> _names = {};
 
   @override
@@ -154,17 +154,17 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
         onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => ProductFormScreen(products: widget.products, product: null))),
         child: const Icon(Icons.add, color: Colors.white),
       ),
-      body: ListenableBuilder(
+      body: Column(children: [_searchBar(), Expanded(child: ListenableBuilder(
         listenable: widget.products,
         builder: (context, child) {
-          final items = widget.products.items;
+          final q = _query.trim().toLowerCase(); final items = q.isEmpty ? widget.products.items : widget.products.items.where((p) => p.name.toLowerCase().contains(q)).toList();
           return ListView.separated(
             padding: const EdgeInsets.all(16),
             itemCount: items.isEmpty ? 2 : items.length + 1,
             separatorBuilder: (context, index) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
               if (index == 0) return BranchFilterBar(onChanged: () { widget.products.load(); });
-          if (items.isEmpty) return const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('لا توجد منتجات في هذا الفرع')));
+          if (items.isEmpty) return Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(_query.trim().isEmpty ? 'لا توجد منتجات في هذا الفرع.' : 'لا منتجات مطابقة لبحثك.')));
           final product = items[index - 1];
               return Container(
                 padding: const EdgeInsets.all(12),
@@ -200,6 +200,8 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
           );
         },
       ),
+      ),
+    ]),
     );
   }
 }
