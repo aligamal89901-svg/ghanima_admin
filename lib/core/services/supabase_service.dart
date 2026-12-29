@@ -28,13 +28,12 @@ class SupabaseService {
 
   // ===== Products =====
   static Future<List<Map<String, dynamic>>> fetchProducts() async {
-    final all = <Map<String, dynamic>>[]; for (var from = 0; ; from += 500) { final page = await client.from('products').select('id,name,description,price,unit,category_id,branch_id,image_url,is_hidden,is_out_of_stock,created_at').order('created_at', ascending: false).range(from, from + 499).timeout(const Duration(seconds: 30)); final rows = List<Map<String, dynamic>>.from(page); all.addAll(rows); if (rows.length < 500) break; } final response = all;
-    return List<Map<String, dynamic>>.from(response).where((r) => BranchFilter.matches((r['branch_id'] as num?)?.toInt() ?? 1)).toList();
+    final all = <Map<String, dynamic>>[]; for (var from = 0; ; from += 500) { final page = await client.from('products').select('id,name,description,price,unit,category_id,branch_id,image_url,is_hidden,is_out_of_stock,created_at').order('id', ascending: true).range(from, from + 499).timeout(const Duration(seconds: 30)); final rows = List<Map<String, dynamic>>.from(page); all.addAll(rows); if (rows.length < 500) break; } final byId = <String, Map<String, dynamic>>{}; for (final r in all) { byId['${r['id']}'] = r; } final list = byId.values.toList(); list.sort((a, b) => '${a['name'] ?? ''}'.compareTo('${b['name'] ?? ''}')); return list;
   }
   static Future<void> insertProduct(Map<String, dynamic> product) async {
-    if (BranchFilter.formTouched) product['branch_id'] = BranchFilter.formBranchId; await client.from('products').insert(product); }
+     final rows = await client.from('products').insert(product).select('id,image_url,is_hidden'); if (rows.isEmpty) throw StateError('لم يتم تأكيد حفظ المنتج في قاعدة البيانات'); if ((product['image_url']?.toString().trim().isNotEmpty ?? false) && (rows.first['image_url']?.toString().trim().isEmpty ?? true)) throw StateError('لم تُحفظ صورة المنتج في قاعدة البيانات'); }
   static Future<void> updateProduct(String id, Map<String, dynamic> product) async {
-    if (BranchFilter.formTouched) product['branch_id'] = BranchFilter.formBranchId; await client.from('products').update(product).eq('id', id); }
+     final rows = await client.from('products').update(product).eq('id', id).select('id,image_url,is_hidden'); if (rows.isEmpty) throw StateError('لم يتم تأكيد حفظ المنتج في قاعدة البيانات'); if ((product['image_url']?.toString().trim().isNotEmpty ?? false) && (rows.first['image_url']?.toString().trim().isEmpty ?? true)) throw StateError('لم تُحفظ صورة المنتج في قاعدة البيانات'); }
   static Future<void> deleteProduct(String id) async { await client.from('products').delete().eq('id', id); }
 
   // ===== Store Settings =====
