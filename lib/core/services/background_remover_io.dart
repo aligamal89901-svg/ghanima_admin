@@ -17,6 +17,7 @@ import 'package:path_provider/path_provider.dart';
 class BackgroundRemover {
   /// Short, user-safe reason for the last failure (no stack traces).
   static String? lastError;
+  static bool get isSupported => Platform.isAndroid;
 
   static Future<Uint8List?> removeToWhite({
     required Uint8List bytes,
@@ -63,7 +64,7 @@ class BackgroundRemover {
         options: SubjectSegmenterOptions(
           enableForegroundConfidenceMask: true,
           enableForegroundBitmap: false,
-          enableMultipleSubjects: false,
+          enableMultipleSubjects: SubjectResultOptions(enableConfidenceMask: false, enableSubjectBitmap: false),
         ),
       );
       SubjectSegmentationResult? result;
