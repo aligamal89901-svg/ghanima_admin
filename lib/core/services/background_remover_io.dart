@@ -1,108 +1,131 @@
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:google_mlkit_subject_segmentation/google_mlkit_subject_segmentation.dart';
 import 'package:image/image.dart' as img;
+import 'package:path_provider/path_provider.dart';
 
-/// إزالة خلفية صورة المنتج على Android بـ ML Kit Subject Segmentation
-/// (مجاني، على الجهاز، دون أي خادم/مفتاح)، ثم وضع المنتج مقصوصاً
-/// ومتمركزاً على خلفية بيضاء مربعة 1024×1024 قبل الرفع.
-/// يعيد null عند أي فشل/عدم دعم لتبقى الصورة الأصلية كما هي.
+/// On-device background removal using ML Kit Subject Segmentation.
+///
+/// Uses the foreground *confidence mask* (not foregroundBitmap, whose
+/// native path can throw NullPointerException on some devices) and
+/// composites the subject over white in Dart. The input is always
+/// decoded, orientation-baked, resized and re-encoded as JPEG first,
+/// so ML Kit never receives an empty/corrupt/HEIC file (a null bitmap
+/// inside ML Kit is what produced "getClass on a null object").
 class BackgroundRemover {
+  /// Short, user-safe reason for the last failure (no stack traces).
   static String? lastError;
-  static bool get isSupported => Platform.isAndroid;
 
   static Future<Uint8List?> removeToWhite({
     required Uint8List bytes,
     String? filePath,
   }) async {
     lastError = null;
-    if (!Platform.isAndroid) { lastError = 'Android only'; return null; }
-    File? tempFile;
+    if (!Platform.isAndroid) {
+      lastError = 'إزالة الخلفية متاحة على أندرويد فقط';
+      return null;
+    }
+    if (bytes.isEmpty) {
+      lastError = 'الصورة فارغة، اختر صورة أخرى';
+      return null;
+    }
     SubjectSegmenter? segmenter;
+    File? temp;
     try {
-      var path = filePath;
-      if (path == null || path.isEmpty || !File(path).existsSync()) {
-        tempFile = File(
-          '${Directory.systemTemp.path}/bg_remove_${DateTime.now().microsecondsSinceEpoch}.jpg',
+      final decoded = img.decodeImage(bytes);
+      if (decoded == null) {
+        lastError = 'تعذّرت قراءة الصورة، جرّب صورة أخرى';
+        return null;
+      }
+      var image = img.bakeOrientation(decoded);
+      if (image.width > 1024 || image.height > 1024) {
+        image = img.copyResize(
+          image,
+          width: image.width >= image.height ? 1024 : null,
+          height: image.height > image.width ? 1024 : null,
         );
-        await tempFile.writeAsBytes(bytes, flush: true);
-        path = tempFile.path;
+      }
+      final jpeg = img.encodeJpg(image, quality: 92);
+      if (jpeg.isEmpty) {
+        lastError = 'تعذّرت معالجة الصورة، جرّب صورة أخرى';
+        return null;
+      }
+      final dir = await getTemporaryDirectory();
+      temp = File('${dir.path}/bg_remove_${DateTime.now().millisecondsSinceEpoch}.jpg');
+      await temp.writeAsBytes(jpeg, flush: true);
+      if (!await temp.exists() || await temp.length() == 0) {
+        lastError = 'تعذّرت معالجة الصورة، جرّب صورة أخرى';
+        return null;
       }
       segmenter = SubjectSegmenter(
         options: SubjectSegmenterOptions(
-          enableForegroundBitmap: true,
-          enableForegroundConfidenceMask: false,
-          enableMultipleSubjects: SubjectResultOptions(
-            enableConfidenceMask: false,
-            enableSubjectBitmap: false,
-          ),
+          enableForegroundConfidenceMask: true,
+          enableForegroundBitmap: false,
+          enableMultipleSubjects: false,
         ),
       );
-      // أول استخدام قد ينزّل نموذج ML Kit عبر Play services.
       SubjectSegmentationResult? result;
       Object? lastErr;
+      // First use may need to download the ML Kit model via Play services.
       for (var i = 0; i < 4 && result == null; i++) {
         try {
-          result = await segmenter.processImage(InputImage.fromFilePath(path)).timeout(const Duration(seconds: 60));
+          result = await segmenter
+              .processImage(InputImage.fromFilePath(temp.path))
+              .timeout(const Duration(seconds: 60));
         } catch (e) {
           lastErr = e;
+          debugPrint('BackgroundRemover attempt ${i + 1} failed: $e');
           if (i < 3) await Future<void>.delayed(Duration(seconds: 3 * (i + 1)));
         }
       }
       if (result == null) throw lastErr ?? StateError('ML Kit: no result');
-      final foreground = result.foregroundBitmap;
-      if (foreground == null || foreground.isEmpty) { lastError = 'ML Kit: empty foreground'; return null; }
-      final fg = img.decodeImage(foreground);
-      if (fg == null || fg.width < 8 || fg.height < 8) { lastError = 'ML Kit: bad foreground image'; return null; }
-
-      // حدود المنتج الفعلية من قناة الشفافية + التحقق أنه ليس فارغاً.
-      var minX = fg.width, minY = fg.height, maxX = -1, maxY = -1;
-      var opaque = 0;
-      for (final p in fg) {
-        if (p.a > 16) {
-          opaque++;
-          if (p.x < minX) minX = p.x;
-          if (p.y < minY) minY = p.y;
-          if (p.x > maxX) maxX = p.x;
-          if (p.y > maxY) maxY = p.y;
+      final mask = result.foregroundConfidenceMask;
+      if (mask == null || mask.length != image.width * image.height) {
+        lastError = 'لم يتم العثور على منتج واضح في الصورة';
+        return null;
+      }
+      final out = img.Image(width: image.width, height: image.height);
+      var minX = image.width, minY = image.height, maxX = -1, maxY = -1;
+      for (var y = 0; y < image.height; y++) {
+        for (var x = 0; x < image.width; x++) {
+          final c = mask[y * image.width + x].clamp(0.0, 1.0);
+          final a = ((c - 0.35) / 0.3).clamp(0.0, 1.0);
+          final p = image.getPixel(x, y);
+          out.setPixelRgb(
+            x,
+            y,
+            (p.r * a + 255 * (1 - a)).round(),
+            (p.g * a + 255 * (1 - a)).round(),
+            (p.b * a + 255 * (1 - a)).round(),
+          );
+          if (c > 0.5) {
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+          }
         }
       }
-      if (maxX < 0 || opaque < fg.width * fg.height * 0.005) return null;
-
-      final cropped = img.copyCrop(
-        fg,
-        x: minX,
-        y: minY,
-        width: maxX - minX + 1,
-        height: maxY - minY + 1,
-      );
-      const size = 1024;
-      const maxDim = 840; // المنتج ~82% من الإطار مع هامش أبيض حوله
-      final scale = maxDim / math.max(cropped.width, cropped.height);
-      final resized = img.copyResize(
-        cropped,
-        width: math.max(1, (cropped.width * scale).round()),
-        height: math.max(1, (cropped.height * scale).round()),
-        interpolation: img.Interpolation.average,
-      );
-      final canvas = img.Image(width: size, height: size, numChannels: 3);
-      img.fill(canvas, color: img.ColorRgb8(255, 255, 255));
-      img.compositeImage(
-        canvas,
-        resized,
-        dstX: (size - resized.width) ~/ 2,
-        dstY: (size - resized.height) ~/ 2,
-      );
-      return img.encodeJpg(canvas, quality: 90);
-    } catch (e) { lastError = e.toString(); return null; } finally {
-      try {
-        await segmenter?.close();
-      } catch (_) {}
-      try {
-        await tempFile?.delete();
-      } catch (_) {}
+      if (maxX < 0 || maxX - minX < 8 || maxY - minY < 8) {
+        lastError = 'لم يتم العثور على منتج واضح في الصورة';
+        return null;
+      }
+      const pad = 12;
+      final x0 = (minX - pad).clamp(0, image.width - 1);
+      final y0 = (minY - pad).clamp(0, image.height - 1);
+      final x1 = (maxX + pad).clamp(0, image.width - 1);
+      final y1 = (maxY + pad).clamp(0, image.height - 1);
+      final cropped = img.copyCrop(out, x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1);
+      return Uint8List.fromList(img.encodeJpg(cropped, quality: 92));
+    } catch (e) {
+      debugPrint('BackgroundRemover failed: $e');
+      lastError = 'تحقق من الاتصال بالإنترنت لتنزيل نموذج إزالة الخلفية ثم حاول مجدداً';
+      return null;
+    } finally {
+      await segmenter?.close();
+      try { await temp?.delete(); } catch (_) {}
     }
   }
 }
