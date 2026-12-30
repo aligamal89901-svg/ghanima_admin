@@ -260,14 +260,14 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
       _discountController.text = offer.discountPercent.toString();
       _categoryId = offer.categoryId;
       _cardType = offer.cardType;
-      _branchId = offer.branchId == 2 ? 2 : 1;
+      _branchId = offer.branchId == 2 ? 2 : (offer.branchId == 0 ? 0 : 1);
       _imageUrl = offer.imageUrl;
       _gradientIndex = _gradients.indexWhere((g) => g[0] == offer.colorStart && g[1] == offer.colorEnd);
       if (_gradientIndex == -1) _gradientIndex = 0;
       _endDate = offer.endAt;
       _endTime = TimeOfDay(hour: offer.endAt.hour, minute: offer.endAt.minute);
     } else {
-      _branchId = BranchFilter.formBranchId == 2 ? 2 : 1;
+      _branchId = BranchFilter.formBranchId == 2 ? 2 : (BranchFilter.formBranchId == 0 ? 0 : 1);
       _endDate = DateTime.now().add(const Duration(days: 1));
       _endTime = const TimeOfDay(hour: 21, minute: 0);
     }

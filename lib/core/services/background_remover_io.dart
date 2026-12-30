@@ -10,13 +10,15 @@ import 'package:image/image.dart' as img;
 /// ومتمركزاً على خلفية بيضاء مربعة 1024×1024 قبل الرفع.
 /// يعيد null عند أي فشل/عدم دعم لتبقى الصورة الأصلية كما هي.
 class BackgroundRemover {
+  static String? lastError;
   static bool get isSupported => Platform.isAndroid;
 
   static Future<Uint8List?> removeToWhite({
     required Uint8List bytes,
     String? filePath,
   }) async {
-    if (!Platform.isAndroid) return null;
+    lastError = null;
+    if (!Platform.isAndroid) { lastError = 'Android only'; return null; }
     File? tempFile;
     SubjectSegmenter? segmenter;
     try {
@@ -39,13 +41,21 @@ class BackgroundRemover {
         ),
       );
       // أول استخدام قد ينزّل نموذج ML Kit عبر Play services.
-      final result = await segmenter
-          .processImage(InputImage.fromFilePath(path))
-          .timeout(const Duration(seconds: 60));
+      SubjectSegmentationResult? result;
+      Object? lastErr;
+      for (var i = 0; i < 4 && result == null; i++) {
+        try {
+          result = await segmenter.processImage(InputImage.fromFilePath(path)).timeout(const Duration(seconds: 60));
+        } catch (e) {
+          lastErr = e;
+          if (i < 3) await Future<void>.delayed(Duration(seconds: 3 * (i + 1)));
+        }
+      }
+      if (result == null) throw lastErr ?? StateError('ML Kit: no result');
       final foreground = result.foregroundBitmap;
-      if (foreground == null || foreground.isEmpty) return null;
+      if (foreground == null || foreground.isEmpty) { lastError = 'ML Kit: empty foreground'; return null; }
       final fg = img.decodeImage(foreground);
-      if (fg == null || fg.width < 8 || fg.height < 8) return null;
+      if (fg == null || fg.width < 8 || fg.height < 8) { lastError = 'ML Kit: bad foreground image'; return null; }
 
       // حدود المنتج الفعلية من قناة الشفافية + التحقق أنه ليس فارغاً.
       var minX = fg.width, minY = fg.height, maxX = -1, maxY = -1;
@@ -86,9 +96,7 @@ class BackgroundRemover {
         dstY: (size - resized.height) ~/ 2,
       );
       return img.encodeJpg(canvas, quality: 90);
-    } catch (_) {
-      return null;
-    } finally {
+    } catch (e) { lastError = e.toString(); return null; } finally {
       try {
         await segmenter?.close();
       } catch (_) {}

@@ -21,9 +21,40 @@ class SupabaseService {
     return List<Map<String, dynamic>>.from(response).where((r) => BranchFilter.matches((r['branch_id'] as num?)?.toInt() ?? 1)).toList();
   }
   static Future<void> insertOffer(Map<String, dynamic> offer) async {
-    offer['branch_id'] = (offer['branch_id'] as num?)?.toInt() == 2 ? 2 : 1; await client.from('offers').insert(offer); }
+    final data = Map<String, dynamic>.from(offer)..remove('id');
+    if ((data['branch_id'] as num?)?.toInt() == 0) {
+      // Both branches: one row per branch (DB allows 1/2 only and
+      // the client queries eq branch_id), so it shows in both stores.
+      await client.from('offers').insert([
+        {...data, 'branch_id': 1},
+        {...data, 'branch_id': 2},
+      ]);
+      return;
+    }
+    data['branch_id'] = (data['branch_id'] as num?)?.toInt() == 2 ? 2 : 1;
+    await client.from('offers').insert(data);
+  }
   static Future<void> updateOffer(String id, Map<String, dynamic> offer) async {
-    offer['branch_id'] = (offer['branch_id'] as num?)?.toInt() == 2 ? 2 : 1; await client.from('offers').update(offer).eq('id', id); }
+    final data = Map<String, dynamic>.from(offer)..remove('id');
+    if ((data['branch_id'] as num?)?.toInt() == 0) {
+      final cur = await client.from('offers').select('branch_id').eq('id', id).maybeSingle();
+      final keep = (cur?['branch_id'] as num?)?.toInt() == 2 ? 2 : 1;
+      final other = keep == 1 ? 2 : 1;
+      await client.from('offers').update({...data, 'branch_id': keep}).eq('id', id);
+      var q = client.from('offers').select('id').eq('branch_id', other);
+      if (data['title'] != null) q = q.eq('title', data['title']);
+      if (data['image_url'] != null) q = q.eq('image_url', data['image_url']);
+      final twins = await q.limit(1);
+      if (twins.isEmpty) {
+        await client.from('offers').insert({...data, 'branch_id': other});
+      } else {
+        await client.from('offers').update({...data, 'branch_id': other}).eq('id', twins.first['id']);
+      }
+      return;
+    }
+    data['branch_id'] = (data['branch_id'] as num?)?.toInt() == 2 ? 2 : 1;
+    await client.from('offers').update(data).eq('id', id);
+  }
   static Future<void> deleteOffer(String id) async { await client.from('offers').delete().eq('id', id); }
 
   // ===== Products =====
