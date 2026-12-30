@@ -5,7 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../../../core/app_constants.dart';
+import '../../../../core/app_constants.dart'; import '../../../../core/services/background_remover.dart';
 import '../../../../core/controllers/orders_controller.dart';
 import '../../../../core/controllers/products_controller.dart';
 import '../../../../core/controllers/settings_controller.dart';
@@ -224,7 +224,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   final TextEditingController _descriptionController = TextEditingController();
 
   String? _categoryId;
-  String? _imageBase64;
+  String? _imageBase64; String? _originalImageBase64; bool _bgRemoved = false; bool _processingImage = false; bool _cancelBgRemoval = false;
   String? _errorText; bool _saving = false;
   List<Map<String, String>> _cats = [];
 
@@ -277,10 +277,10 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     final file = await picker.pickImage(source: ImageSource.gallery, imageQuality: 80, maxWidth: 1024);
     if (file == null) return;
     final bytes = await file.readAsBytes();
-    setState(() => _imageBase64 = base64Encode(bytes));
+    setState(() { _originalImageBase64 = base64Encode(bytes); _imageBase64 = _originalImageBase64; _bgRemoved = false; _cancelBgRemoval = false; _processingImage = BackgroundRemover.isSupported; }); if (!BackgroundRemover.isSupported) return; final cleaned = await BackgroundRemover.removeToWhite(bytes: bytes, filePath: file.path); if (!mounted || _cancelBgRemoval) return; if (cleaned != null) { setState(() { _imageBase64 = base64Encode(cleaned); _bgRemoved = true; _processingImage = false; }); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تمت إزالة الخلفية ووضع المنتج على خلفية بيضاء'))); } else { setState(() => _processingImage = false); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّرت إزالة الخلفية، تم إبقاء الصورة الأصلية'))); }
   }
 
-  Future<void> _save() async { if (_saving) return;
+  Future<void> _save() async { if (_processingImage) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انتظر اكتمال إزالة الخلفية أو ألغها أولاً'))); return; } if (_saving) return;
     final name = _nameController.text.trim();
     final price = double.tryParse(_priceController.text.trim());
     final unit = _unitController.text.trim();
@@ -326,7 +326,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         children: [
           GestureDetector(
             onTap: _pickImage,
-            child: _ImageFrame(url: _imageBase64, aspect: 1.0, size: 300, radius: 16),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [_ImageFrame(url: _imageBase64, aspect: 1.0, size: 300, radius: 16), if (_processingImage) Padding(padding: const EdgeInsets.only(top: 8), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)), const SizedBox(width: 8), const Text('جارٍ إزالة الخلفية…'), TextButton(onPressed: () => setState(() { _cancelBgRemoval = true; _processingImage = false; }), child: const Text('إلغاء وإبقاء الأصلية'))])), if (_bgRemoved && !_processingImage) TextButton.icon(onPressed: () => setState(() { _imageBase64 = _originalImageBase64; _bgRemoved = false; }), icon: const Icon(Icons.undo, size: 18), label: const Text('إلغاء إزالة الخلفية (إبقاء الأصلية)')), if (BackgroundRemover.isSupported && !_processingImage && !_bgRemoved) const Padding(padding: EdgeInsets.only(top: 4), child: Text('تُزال خلفية صورة المنتج تلقائياً على الجوال وتُحفظ على خلفية بيضاء', textAlign: TextAlign.center, style: TextStyle(fontSize: 12)))]),
           ),
           const SizedBox(height: 8),
           Container(
