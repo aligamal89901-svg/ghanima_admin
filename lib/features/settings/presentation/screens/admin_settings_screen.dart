@@ -4,7 +4,7 @@ import '../../../../core/controllers/orders_controller.dart';
 import '../../../../core/controllers/products_controller.dart';
 import '../../../../core/controllers/settings_controller.dart';
 import '../../../../core/models/store_settings_model.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_theme.dart';import '../../../payments/presentation/screens/admin_payment_methods_screen.dart';
 
 class AdminSettingsScreen extends StatefulWidget {
   final ProductsController products;
@@ -183,7 +183,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
- BranchFilterBar(showAll: false, onChanged: _loadForBranch),
+ BranchFilterBar(showAll: false, onChanged: _loadForBranch), Card(child: ListTile(leading: const Icon(Icons.payments_outlined), title: const Text('طرق الدفع'), subtitle: const Text('حسابات سعودية ويمنية وسعر الصرف'), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminPaymentMethodsScreen())))),
           _field(_addressController, 'العنوان'),
           const SizedBox(height: 12),
           _field(_mapController, 'رابط الخريطة'),
