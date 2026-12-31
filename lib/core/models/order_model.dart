@@ -30,7 +30,7 @@ class OrderModel {
   final String? customerName;
   final String? customerPhone;
   final String? pickupLabel;
-  final String? note;
+  final String? note; final String? receiptUrl; final String? receiptName; final String? paymentCurrency; final String? paymentStatus;
   final String? driverId;
   final String? driverName;
   final double? deliveryFee;
@@ -47,7 +47,7 @@ class OrderModel {
     this.customerName,
     this.customerPhone,
     this.pickupLabel,
-    this.note,
+    this.note, this.receiptUrl, this.receiptName, this.paymentCurrency, this.paymentStatus,
     this.driverId,
     this.driverName,
     this.deliveryFee,
@@ -122,7 +122,7 @@ class OrderModel {
       customerName: json['customerName'] as String?,
       customerPhone: json['customerPhone'] as String?,
       pickupLabel: json['pickupLabel'] as String?,
-      note: json['note'] as String?,
+      note: json['note'] as String?, receiptUrl: (json['receipt_url'] ?? json['receiptUrl']) as String?, receiptName: (json['receipt_name'] ?? json['receiptName']) as String?, paymentCurrency: (json['payment_currency'] ?? json['paymentCurrency']) as String?, paymentStatus: (json['payment_status'] ?? json['paymentStatus']) as String?,
       driverId: json['driverId'] as String?,
       driverName: json['driverName'] as String?,
       deliveryFee: (json['deliveryFee'] as num?)?.toDouble(),
