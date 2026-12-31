@@ -5,7 +5,6 @@ import '../../../../core/controllers/orders_controller.dart';
 import '../../../../core/models/order_model.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../admin_tools/admin_ui.dart';
-import '../../../../core/utils/format.dart';
 
 class AdminOrderDetailsScreen extends StatefulWidget {
   final OrderModel order;
@@ -190,9 +189,9 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                         child: Row(
                           children: [
                             Expanded(child: Text(item.product.name, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary))),
-                            Text('${item.quantity} × ${item.product.price.toMoney()}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, color: AppColors.textSecondary)),
+                            Text('${item.quantity} × ${item.product.price.toStringAsFixed(2)}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, color: AppColors.textSecondary)),
                             const SizedBox(width: 10),
-                            Text('${(item.product.price * item.quantity).toMoney()} ${AppConstants.currency}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                            Text('${(item.product.price * item.quantity).toStringAsFixed(2)} ${AppConstants.currency}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
                           ],
                         ),
                       ),
@@ -201,7 +200,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text('الإجمالي', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-                        Text('${current.total.toMoney()} ${AppConstants.currency}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.primary)),
+                        Text('${current.total.toStringAsFixed(2)} ${AppConstants.currency}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.primary)),
                       ],
                     ),
                   ],

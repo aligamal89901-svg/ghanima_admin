@@ -13,7 +13,6 @@ import '../../../../core/data/admin_defaults.dart';
 import '../../../../core/models/product_model.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../settings/presentation/screens/admin_settings_screen.dart';
-import '../../../../core/utils/format.dart';
 
 class _ImageFrame extends StatelessWidget {
   final String? url;
@@ -180,7 +179,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> { final _sear
                         children: [
                           Text(product.name, style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w600, color: product.isHidden ? AppColors.textSecondary : AppColors.textPrimary)), if (product.isHidden) Container(margin: const EdgeInsets.only(top: 4), padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: const Color(0xFF616161), borderRadius: BorderRadius.circular(999)), child: const Text('مخفي عن العميل', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white))),
                           const SizedBox(height: 2),
-                          Text('${product.price.toMoney()} ${AppConstants.currency} • ${_catName(product.categoryId)}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
+                          Text('${product.price.toStringAsFixed(2)} ${AppConstants.currency} • ${_catName(product.categoryId)}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
 _productActions(product),
                         ],
                       ),

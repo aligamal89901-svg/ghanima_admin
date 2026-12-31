@@ -15,7 +15,6 @@ import '../../../auth/presentation/screens/admin_login_screen.dart';
 import 'chat_screen.dart';
 import 'driver_archive_screen.dart';
 import 'driver_login_screen.dart';
-import '../../../../core/utils/format.dart';
 
 class DriverHomeScreen extends StatefulWidget {
   final Driver driver;
@@ -332,7 +331,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                 style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: d.ended ? const Color(0xFFD32F2F) : (d.chatEnabled ? const Color(0xFF2E9E63) : AppColors.textSecondary)),
               ),
               const Spacer(),
-              Text('${total.toMoney()} ${AppConstants.currency}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary)),
+              Text('${total.toStringAsFixed(2)} ${AppConstants.currency}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary)),
             ],
           ),
           const SizedBox(height: 10),

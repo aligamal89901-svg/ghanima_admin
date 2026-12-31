@@ -3,7 +3,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/app_constants.dart';
 import '../../../../core/theme/app_theme.dart';
 import 'admin_ui.dart';
-import '../../core/utils/format.dart';
 
 class AdminChatOrderScreen extends StatefulWidget {
   final String orderId;
@@ -304,7 +303,7 @@ class _AdminChatOrderScreenState extends State<AdminChatOrderScreen> {
                       Text('إجمالي المجهز', style: AdminUi.title),
                       const Spacer(),
                       Text(
-                        '${liveTotal.toMoney()} ر.ي',
+                        '${liveTotal.toStringAsFixed(2)} ر.ي',
                         style: AdminUi.price,
                       ),
                     ],
