@@ -87,4 +87,13 @@ class AppTheme {
       fontFamily: AppTextStyles.fontFamily,
     );
   }
+  static ThemeData get darkTheme {
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      colorScheme: ColorScheme.dark(primary: AppColors.primary, secondary: AppColors.secondary, surface: const Color(0xFF1E1E1E)),
+      scaffoldBackgroundColor: const Color(0xFF121212),
+      fontFamily: AppTextStyles.fontFamily,
+    );
+  }
 }
