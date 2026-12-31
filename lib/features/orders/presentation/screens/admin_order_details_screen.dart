@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'; import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/app_constants.dart';
 import '../../../../core/controllers/orders_controller.dart';
 import '../../../../core/models/order_model.dart';
@@ -137,9 +137,8 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
           final statusColor = orderStatusColor(current.status);
           final canPrep = current.status != OrderStatus.completed && current.status != OrderStatus.cancelled;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-            children: [
-              Container(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32), children: [ if (current.receiptUrl != null && current.receiptUrl!.isNotEmpty) Card(child: ListTile(leading: const Icon(Icons.receipt_long_outlined), title: const Text('سند التحويل - بانتظار مراجعة المسؤول'), subtitle: Text('${current.paymentCurrency ?? ''} ${current.receiptName ?? ''}'), trailing: const Icon(Icons.open_in_new), onTap: () { final u = current.receiptUrl!; final isImg = u.toLowerCase().contains('.png') || u.toLowerCase().contains('.jpg') || u.toLowerCase().contains('.jpeg') || u.toLowerCase().contains('.webp'); if (isImg) { showDialog(context: context, builder: (_) => Dialog(child: Column(mainAxisSize: MainAxisSize.min, children: [Image.network(u), TextButton(onPressed: () => launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication), child: const Text('فتح بشكل كامل'))]))); } else { launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication); } })),
+            Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.divider)),
                 child: Row(
