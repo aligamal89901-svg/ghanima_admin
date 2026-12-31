@@ -11,6 +11,7 @@ import '../../../../core/models/driver_model.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import 'chat_screen.dart';
+import '../../../../core/utils/format.dart';
 
 class DriverArchiveScreen extends StatefulWidget {
   final Driver driver;
@@ -181,7 +182,7 @@ class _DriverArchiveScreenState extends State<DriverArchiveScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text('الإجمالي', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-                Text('${(double.tryParse(order['total'].toString()) ?? 0).toStringAsFixed(2)} ${AppConstants.currency}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.primary)),
+                Text('${(double.tryParse(order['total'].toString()) ?? 0).toMoney()} ${AppConstants.currency}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.primary)),
               ],
             ),
             const SizedBox(height: 16),
@@ -334,7 +335,7 @@ class _DriverArchiveScreenState extends State<DriverArchiveScreen> {
                 ],
               ),
             ),
-            Text('${total.toStringAsFixed(2)} ${AppConstants.currency}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary)),
+            Text('${total.toMoney()} ${AppConstants.currency}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary)),
             if (!_selecting) ...[
               const SizedBox(width: 8),
               GestureDetector(

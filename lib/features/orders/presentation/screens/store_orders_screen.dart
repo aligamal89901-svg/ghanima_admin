@@ -10,6 +10,7 @@ import '../../../../core/controllers/settings_controller.dart';
 import '../../../../core/models/order_model.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../admin_tools/admin_ui.dart';
+import '../../../../core/utils/format.dart';
 
 class StoreOrdersScreen extends StatefulWidget {
   final ProductsController products;
@@ -311,7 +312,7 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
               ),
               const Spacer(),
               Text(
-                '${order.total.toStringAsFixed(2)} ${AppConstants.currency}',
+                '${order.total.toMoney()} ${AppConstants.currency}',
                 style: const TextStyle(
                   fontFamily: AppTextStyles.fontFamily,
                   fontSize: 14,
