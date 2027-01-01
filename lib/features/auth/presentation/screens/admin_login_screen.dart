@@ -113,8 +113,10 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
   @override
   Widget build(BuildContext context) {
     if (_pickedBranch == null) return _buildBranchPicker();
+    final primary = branchColor(_pickedBranch!);
+    final primaryDark = branchColorDark(_pickedBranch!);
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: branchBackground(_pickedBranch ?? 1),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(24),
@@ -125,7 +127,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                 Expanded(
                   child: Text(
                     'المحل: ${BranchFilter.nameFor(_pickedBranch!)}',
-                    style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary),
+                    style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: branchColor(_pickedBranch ?? 1)),
                   ),
                 ),
                 TextButton.icon(
@@ -173,7 +175,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.primary),
+                  borderSide: BorderSide(color: primary),
                 ),
               ),
             ),
@@ -187,7 +189,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
               child: Container(
                 height: 52,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
+                  gradient: LinearGradient(colors: [primary, primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 alignment: Alignment.center,
@@ -199,14 +201,14 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
               onTap: _onDriverPressed,
               child: Container(
                 height: 52,
-                decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.primary)),
+                decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: primary)),
                 alignment: Alignment.center,
                 child: const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.delivery_dining_outlined, color: AppColors.primary, size: 20),
+                    Icon(Icons.delivery_dining_outlined, color: primary, size: 20),
                     SizedBox(width: 8),
-                    Text('دخول المندوب', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                    Text('دخول المندوب', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 15, fontWeight: FontWeight.w700, color: primary)),
                   ],
                 ),
               ),

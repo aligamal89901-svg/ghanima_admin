@@ -16,6 +16,11 @@ class BranchInfo {
     phone: (m['phone'] ?? '').toString(),
   );
 }
+/// ألوان كل محل — نفس هوية تطبيق العميل (غنيمة وردي، بحران أخضر).
+Color branchColor(int id) => id == 2 ? const Color(0xFF0B6B3A) : const Color(0xFFC2185B);
+Color branchColorDark(int id) => id == 2 ? const Color(0xFF064A28) : const Color(0xFF8E1043);
+Color branchBackground(int id) => id == 2 ? const Color(0xFFF6F1DE) : const Color(0xFFFDF6F8);
+
 class BranchFilter {
   static int? filterId = 1;
   static int formBranchId = 1;
