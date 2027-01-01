@@ -67,6 +67,19 @@ class AppTextStyles {
 }
 
 class AppTheme {
+  /// ثيم بلون الفرع: كل عنصر يقرأ من الثيم (أزرار، شرائح، مؤشرات، شريط علوي)
+  /// يتلوّن تلقائياً بلون المحل المختار. الألوان الثابتة القديمة تبقى كما هي.
+  static ThemeData lightThemeFor(int branchId) {
+    final primary = branchId == 2 ? const Color(0xFF0B6B3A) : AppColors.primary;
+    final primaryDark = branchId == 2 ? const Color(0xFF064A28) : AppColors.primaryDark;
+    final background = branchId == 2 ? const Color(0xFFF6F1DE) : AppColors.background;
+    final base = lightTheme;
+    return base.copyWith(
+      colorScheme: base.colorScheme.copyWith(primary: primary, secondary: primaryDark),
+      scaffoldBackgroundColor: background,
+    );
+  }
+
   static ThemeData get lightTheme {
     return ThemeData(
       useMaterial3: true,

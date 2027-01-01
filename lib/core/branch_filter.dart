@@ -22,6 +22,8 @@ Color branchColorDark(int id) => id == 2 ? const Color(0xFF064A28) : const Color
 Color branchBackground(int id) => id == 2 ? const Color(0xFFF6F1DE) : const Color(0xFFFDF6F8);
 
 class BranchFilter {
+  /// يتغيّر عند اختيار المحل حتى يتلوّن الثيم كله.
+  static final ValueNotifier<int> notifier = ValueNotifier<int>(1);
   static int? filterId = 1;
   static int formBranchId = 1;
   static bool formTouched = false;
@@ -47,12 +49,14 @@ class BranchFilter {
       if (list.isNotEmpty) branches = list;
       if (!branches.any((b) => b.id == settingsId)) settingsId = branches.first.id;
       filterId = settingsId;
+      notifier.value = settingsId;
     } catch (_) {}
   }
   static Future<void> select(int id) async {
     settingsId = id;
     filterId = id;
     formBranchId = id;
+    notifier.value = id;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt('admin_branch_id', id);

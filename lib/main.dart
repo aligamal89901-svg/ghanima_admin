@@ -9,6 +9,7 @@ import 'core/services/admin_bridge.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/push_service.dart';
 import 'core/app_constants.dart';
+import 'core/branch_filter.dart';
 import 'core/controllers/offers_controller.dart';
 import 'core/controllers/orders_controller.dart';
 import 'core/controllers/products_controller.dart';
@@ -142,12 +143,14 @@ class _AdminAppState extends State<AdminApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return ValueListenableBuilder<int>(
+      valueListenable: BranchFilter.notifier,
+      builder: (context, branchId, _) => MaterialApp(
       navigatorKey: AdminBridge.navKey,
       navigatorObservers: [AdminBridge.observer],
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
+      theme: AppTheme.lightThemeFor(branchId),
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
         child: child ?? const SizedBox.shrink(),
@@ -190,6 +193,7 @@ class _AdminAppState extends State<AdminApp> {
                   ),
                 )
               : const Scaffold(body: Center(child: CircularProgressIndicator())),
+      ),
     );
   }
 }
