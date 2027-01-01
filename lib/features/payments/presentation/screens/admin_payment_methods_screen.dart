@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/branch_filter.dart';
 
 class AdminPaymentMethodsScreen extends StatefulWidget {
   const AdminPaymentMethodsScreen({super.key});
@@ -10,14 +11,17 @@ class AdminPaymentMethodsScreen extends StatefulWidget {
 class _State extends State<AdminPaymentMethodsScreen> {
   final _c = Supabase.instance.client;
   List<Map<String, dynamic>> _items = [];
-  final _rate = TextEditingController();
+  /// طرق الدفع صارت لكل محل لحاله: نقرأ طرق المحل المفتوح فقط، وأي طريقة قديمة
+  /// بلا فرع تبقى ظاهرة حتى تُسند.
   Future<void> _load() async {
-    final rows = await _c.from('payment_methods').select().order('created_at');
-    final s = await _c.from('app_settings').select().eq('id', 1).maybeSingle();
+    final rows = await _c
+        .from('payment_methods')
+        .select()
+        .or('branch_id.eq.${BranchFilter.selectedId},branch_id.is.null')
+        .order('created_at');
     if (mounted) {
       setState(() {
         _items = List<Map<String, dynamic>>.from(rows as List);
-        _rate.text = '${s?['sar_rate'] ?? 415}';
       });
     }
   }
@@ -29,7 +33,7 @@ class _State extends State<AdminPaymentMethodsScreen> {
   }
 
   Future<void> _add() async {
-    String currency = 'SAR';
+    String currency = 'YER';
     final name = TextEditingController();
     final num = TextEditingController();
     final bank = TextEditingController();
@@ -66,6 +70,7 @@ class _State extends State<AdminPaymentMethodsScreen> {
         'bank_name': bank.text,
         'instructions': ins.text,
         'is_active': true,
+        'branch_id': BranchFilter.selectedId,
       });
       _load();
     }
@@ -76,17 +81,9 @@ class _State extends State<AdminPaymentMethodsScreen> {
         appBar: AppBar(title: const Text('طرق الدفع')),
         floatingActionButton: FloatingActionButton(onPressed: _add, child: const Icon(Icons.add)),
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          const Text('سعر صرف الريال السعودي مقابل اليمني', style: TextStyle(fontWeight: FontWeight.w900)),
-          Row(children: [
-            Expanded(child: TextField(controller: _rate, keyboardType: TextInputType.number, decoration: const InputDecoration(hintText: '415'))),
-            FilledButton(
-              onPressed: () async {
-                await _c.from('app_settings').upsert({'id': 1, 'sar_rate': double.tryParse(_rate.text) ?? 415});
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ الصرف')));
-              },
-              child: const Text('حفظ الصرف'),
-            ),
-          ]),
+          Text('طرق دفع ${BranchFilter.nameFor(BranchFilter.selectedId)}', style: const TextStyle(fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4),
+          const Text('كل محل له طرقه الخاصة. المبلغ بالريال اليمني.', style: TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
           const SizedBox(height: 16),
           ..._items.map((m) => Card(
                 child: ListTile(
