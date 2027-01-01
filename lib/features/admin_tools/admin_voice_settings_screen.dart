@@ -26,8 +26,14 @@ class _AdminVoiceSettingsScreenState extends State<AdminVoiceSettingsScreen> {
   }
 
   Future<void> _setGlobal(bool v) async {
+    // الفرع المحدد فقط — بدون فلتر كان التحديث يمس كل صفوف الفروع.
+    final branchId = BranchFilter.settingsId;
     setState(() => _global = v);
-    await _c.from('store_settings').update({'voice_enabled': v});
+    try {
+      await _c.from('store_settings').update({'voice_enabled': v}).eq('branch_id', branchId);
+    } catch (e) {
+      if (mounted) setState(() => _global = !v);
+    }
   }
 
   Future<void> _setDriver(String id, bool v) async {
@@ -42,6 +48,8 @@ class _AdminVoiceSettingsScreenState extends State<AdminVoiceSettingsScreen> {
       body: _loading
           ? Center(child: CircularProgressIndicator(color: AppColors.primary))
           : ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100), children: [
+              Text('الفرع: ${BranchFilter.selected.name}', style: AdminUi.sub),
+              const SizedBox(height: 8),
               AdminUi.card(child: SwitchListTile(
                 value: _global,
                 activeThumbColor: AppColors.primary,

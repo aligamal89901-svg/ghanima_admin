@@ -30,6 +30,10 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
 
   late List<StoreShift> _shifts;
 
+  /// الفرع الذي تخصه القيم الموجودة في الحقول الآن.
+  int _boundBranchId = BranchFilter.settingsId;
+  bool _rebinding = false;
+
   static String _shortPhone(String p) => p.length > 3 ? p.substring(3) : p;
 
   @override
@@ -46,8 +50,8 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
   }
 
   Future<void> _loadForBranch() async {
-    final id = BranchFilter.filterId;
-    if (id != null) await BranchFilter.select(id);
+    // فرع الإعدادات المحدد فقط — فلتر القوائم لا يغيّر فرع الإعدادات.
+    final id = BranchFilter.settingsId;
     await widget.settings.load();
     if (!mounted) return;
     final s = widget.settings.settings ?? const StoreSettings(address: '', mapUrl: '', shopPhone: '', politeNote: '', shifts: []);
@@ -57,7 +61,17 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
       _shopPhoneController.text = s.shopPhone;
       _noteController.text = s.politeNote;
       _shifts = List.of(s.shifts);
+      // الحقول الآن تخص هذا الفرع؛ ولو تغيّر أثناء التحميل يعيد البناء الربط.
+      _boundBranchId = id;
     });
+  }
+
+  /// لو تغيّر الفرع وأنا على الشاشة، أعيد ربط الحقول بالفرع الجديد.
+  Future<void> _ensureBranchBinding() async {
+    if (_rebinding || _boundBranchId == BranchFilter.settingsId) return;
+    _rebinding = true;
+    await _loadForBranch();
+    _rebinding = false;
   }
 
   @override
@@ -70,6 +84,20 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
   }
 
   Future<void> _save() async {
+    // لا نحفظ بيانات فرع في صف فرع آخر: لو تغيّر الفرع نعيد التحميل أولاً.
+    if (_boundBranchId != BranchFilter.settingsId) {
+      await _ensureBranchBinding();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.primary,
+          margin: EdgeInsets.fromLTRB(20, 0, 20, 20),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
+          content: Text('تغيّر الفرع — حُمّلت بيانات الفرع الجديد، راجعها ثم احفظ', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
+        ));
+      }
+      return;
+    }
     await widget.settings.save(
       StoreSettings(
         address: _addressController.text.trim(),
@@ -78,6 +106,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
         politeNote: _noteController.text.trim(),
         shifts: _shifts,
       ),
+      branchId: _boundBranchId,
     );
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -170,6 +199,9 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_boundBranchId != BranchFilter.settingsId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _ensureBranchBinding());
+    }
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
