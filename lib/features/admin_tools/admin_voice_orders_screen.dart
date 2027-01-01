@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/theme/app_theme.dart';
 import 'admin_ui.dart';
+import '../../../core/branch_filter.dart';
 
 class AdminVoiceOrdersScreen extends StatefulWidget {
   const AdminVoiceOrdersScreen({super.key});
@@ -31,7 +32,7 @@ class _AdminVoiceOrdersScreenState extends State<AdminVoiceOrdersScreen> {
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
     _driverId = prefs.getString('driver_id');
-    var q = _c.from('voice_orders').select().inFilter('status', ['pending', 'accepted']);
+    var q = _c.from('voice_orders').select().inFilter('status', ['pending', 'accepted']).or(BranchFilter.branchOrNull);
     if (_driverId != null) q = q.eq('driver_id', _driverId!);
     final r = await q.order('created_at', ascending: false);
     final d = await _c.from('drivers').select('id,name');

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/theme/app_theme.dart';
 import 'admin_ui.dart';
+import '../../../core/branch_filter.dart';
 
 class AdminCreditScreen extends StatefulWidget {
   const AdminCreditScreen({super.key});
@@ -19,7 +20,7 @@ class _AdminCreditScreenState extends State<AdminCreditScreen> {
   void initState() { super.initState(); _load(); }
 
   Future<void> _load() async {
-    final a = await _c.from('credit_accounts').select().order('created_at', ascending: false);
+    final a = await _c.from('credit_accounts').select().or(BranchFilter.branchOrNull).order('created_at', ascending: false);
     final o = await _c.from('orders').select('customer_device_id,customer_name').not('customer_device_id', 'is', null);
     final seen = <String, Map<String, dynamic>>{};
     for (final r in (o as List)) {
@@ -30,7 +31,7 @@ class _AdminCreditScreenState extends State<AdminCreditScreen> {
   }
 
   Future<void> _upsert(String deviceId, String name, bool enabled, double limit) async {
-    await _c.from('credit_accounts').upsert({'device_id': deviceId, 'customer_name': name, 'enabled': enabled, 'monthly_limit': limit});
+    await _c.from('credit_accounts').upsert({'device_id': deviceId, 'customer_name': name, 'enabled': enabled, 'monthly_limit': limit, 'branch_id': BranchFilter.selectedId});
     _load();
   }
 
@@ -45,7 +46,7 @@ class _AdminCreditScreenState extends State<AdminCreditScreen> {
       if (mounted) AdminUi.toast(context, 'الرصيد صفر بالفعل');
       return;
     }
-    await _c.from('credit_entries').insert({'device_id': acc['device_id'], 'amount': bal, 'kind': 'settlement', 'note': 'تصفية نهاية الشهر'});
+    await _c.from('credit_entries').insert({'device_id': acc['device_id'], 'amount': bal, 'kind': 'settlement', 'note': 'تصفية نهاية الشهر', 'branch_id': BranchFilter.selectedId});
     if (mounted) {
       AdminUi.toast(context, 'صُفّي حساب ${acc['customer_name']} بمبلغ ${bal.toStringAsFixed(0)} ر.ي');
       _load();

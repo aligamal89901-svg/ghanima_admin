@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/theme/app_theme.dart';
 import 'admin_ui.dart';
+import '../../../core/branch_filter.dart';
 
 class AdminFreshQueueScreen extends StatefulWidget {
   const AdminFreshQueueScreen({super.key});
@@ -25,7 +26,7 @@ class _AdminFreshQueueScreenState extends State<AdminFreshQueueScreen> {
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
     _driverId = prefs.getString('driver_id');
-    var q = _c.from('fresh_requests').select().eq('status', 'pending');
+    var q = _c.from('fresh_requests').select().eq('status', 'pending').or(BranchFilter.branchOrNull);
     if (_driverId != null) {
       q = q.eq('driver_id', _driverId!);
     } else {

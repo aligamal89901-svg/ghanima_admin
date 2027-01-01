@@ -64,6 +64,8 @@ class BranchFilter {
   }
   static void resetForm() { formBranchId = filterId ?? settingsId; formTouched = false; }
   static bool matches(dynamic branchId) => filterId == null || branchId == filterId || branchId == 0;
+  /// تعبير PostgREST: صفوف المحل الحالي + الصفوف القديمة التي بلا فرع.
+  static String get branchOrNull => 'branch_id.eq.$selectedId,branch_id.is.null';
 }
 class BranchFilterBar extends StatefulWidget {
   final VoidCallback onChanged;

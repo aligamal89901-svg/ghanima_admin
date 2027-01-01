@@ -2,12 +2,14 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart' show FileOptions;
 import '../../../core/services/supabase_service.dart';
+import '../../../core/branch_filter.dart';
 
 class AdminSupportService {
   static Future<List<Map<String, dynamic>>> tickets() async {
     final response = await SupabaseService.client
         .from('support_tickets')
         .select()
+        .or(BranchFilter.branchOrNull)
         .order('updated_at', ascending: false);
     return List<Map<String, dynamic>>.from(response);
   }
@@ -31,6 +33,7 @@ class AdminSupportService {
       'sender': 'support',
       'body': body,
       'image_url': imageUrl,
+      'branch_id': BranchFilter.selectedId,
     });
     await SupabaseService.client
         .from('support_tickets')
