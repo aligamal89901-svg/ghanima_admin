@@ -17,6 +17,8 @@ import '../../../products/presentation/screens/admin_products_screen.dart';
 import '../../../payments/presentation/screens/admin_payment_methods_screen.dart';
 import '../../../settings/presentation/screens/admin_settings_screen.dart';
 import '../../../supports/presentation/screens/admin_support_screen.dart';
+import '../../admin_tools/admin_bulk_add_screen.dart';
+import '../../admin_tools/admin_bulk_images_screen.dart';
 
 class AdminOrdersScreen extends StatelessWidget {
   final ProductsController products;
@@ -103,6 +105,18 @@ class AdminOrdersScreen extends StatelessWidget {
             label: 'المنتجات والأصناف',
             note: 'إضافة وتعديل وحذف',
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => AdminProductsScreen(products: products, orders: orders, settings: settings))),
+          ),
+          _MenuTile(
+            icon: Icons.photo_library_rounded,
+            label: 'صور لعدة منتجات',
+            note: 'حدد عدة صور واربطها بمنتجاتها',
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => AdminBulkImagesScreen(products: products))),
+          ),
+          _MenuTile(
+            icon: Icons.playlist_add_rounded,
+            label: 'إضافة عدة منتجات',
+            note: 'الصق قائمة أو اكتبها سطراً سطراً',
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => AdminBulkAddScreen(products: products))),
           ),
           _MenuTile(
             icon: Icons.view_carousel_outlined,
