@@ -203,7 +203,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                 height: 52,
                 decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: primary)),
                 alignment: Alignment.center,
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(Icons.delivery_dining_outlined, color: primary, size: 20),
