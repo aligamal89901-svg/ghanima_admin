@@ -138,19 +138,27 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
               ],
             ),
             const SizedBox(height: 12),
-            Center(child: Center(child: ClipRRect(
-              borderRadius: BorderRadius.circular(36),
-              child: ClipRRect(borderRadius: BorderRadius.circular(36), child: Image.asset(
-                'assets/images/store_logo.png',
-                width: 420, height: 300,
-                fit: BoxFit.cover,
-              )),),
-            ),),
+            Center(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(28),
+                child: SizedBox(
+                  width: 420,
+                  height: 300,
+                  child: Image.asset(
+                    BranchFilter.settingsId == 2
+                        ? 'assets/images/store_logo.png'
+                        : 'assets/images/store_logo.png',
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            ),
             const SizedBox(height: 24),
-            const Text(
-              AppConstants.appName,
+            Text(
+              'إدارة ${BranchFilter.nameFor(BranchFilter.settingsId)}',
               textAlign: TextAlign.center,
-              style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+              style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
             ),
             const SizedBox(height: 6),
             const Text(
