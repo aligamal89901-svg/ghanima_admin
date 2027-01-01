@@ -100,14 +100,14 @@ class ReceiptTile extends StatelessWidget {
                 children: [
                   Text(
                     'السند المرفق — ${label(url)}',
-                    style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                    style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
                   ),
                   if (subtitle.isNotEmpty)
                     Text(
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 10.5, color: AppColors.textSecondary),
+                      style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 10.5, color: AppColors.textSecondary),
                     ),
                 ],
               ),

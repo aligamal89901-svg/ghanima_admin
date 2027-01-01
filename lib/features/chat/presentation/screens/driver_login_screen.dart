@@ -145,7 +145,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         elevation: 0,
-        title: const Text('دخول المندوب', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+        title: Text('دخول المندوب', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
       ),
       body: ListView(
         padding: const EdgeInsets.all(24),
@@ -160,7 +160,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.delivery_dining, color: AppColors.primary, size: 28),
+                Icon(Icons.delivery_dining, color: AppColors.primary, size: 28),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -169,7 +169,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                         : (_creatingPassword
                             ? 'أول دخول لك: أنشئ كلمة مرور خاصة تحميك من انتحال رقمك.'
                             : 'ادخل كلمة المرور الخاصة بك.'),
-                    style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                    style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                   ),
                 ),
               ],
@@ -183,7 +183,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
               textAlign: TextAlign.center,
               decoration: InputDecoration(
                 hintText: 'رقم الجوال',
-                hintStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
+                hintStyle: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
                 filled: true,
                 fillColor: AppColors.surface,
                 enabledBorder: OutlineInputBorder(
@@ -192,7 +192,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.primary),
+                  borderSide: BorderSide(color: AppColors.primary),
                 ),
               ),
             ),
@@ -203,7 +203,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
               textAlign: TextAlign.center,
               decoration: InputDecoration(
                 hintText: 'كلمة المرور',
-                hintStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
+                hintStyle: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
                 filled: true,
                 fillColor: AppColors.surface,
                 enabledBorder: OutlineInputBorder(
@@ -212,7 +212,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.primary),
+                  borderSide: BorderSide(color: AppColors.primary),
                 ),
               ),
             ),
@@ -224,7 +224,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                 textAlign: TextAlign.center,
                 decoration: InputDecoration(
                   hintText: 'تأكيد كلمة المرور',
-                  hintStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
+                  hintStyle: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
                   filled: true,
                   fillColor: AppColors.surface,
                   enabledBorder: OutlineInputBorder(
@@ -233,7 +233,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: AppColors.primary),
+                    borderSide: BorderSide(color: AppColors.primary),
                   ),
                 ),
               ),
@@ -249,7 +249,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
             child: Container(
               height: 52,
               decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
+                gradient: LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
                 borderRadius: BorderRadius.circular(14),
               ),
               alignment: Alignment.center,
@@ -271,7 +271,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                 _password.clear();
                 _password2.clear();
               }),
-              child: const Text('تغيير الرقم', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+              child: Text('تغيير الرقم', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
             ),
           ],
         ],

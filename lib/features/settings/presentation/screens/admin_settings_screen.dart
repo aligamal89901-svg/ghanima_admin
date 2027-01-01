@@ -88,7 +88,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
     if (_boundBranchId != BranchFilter.settingsId) {
       await _ensureBranchBinding();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.primary,
           margin: EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -110,7 +110,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
     );
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.primary,
           margin: EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -136,14 +136,14 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
         padding: EdgeInsets.only(bottom: MediaQuery.of(sheetContext).viewInsets.bottom),
         child: Container(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: ListView(
             shrinkWrap: true,
             children: [
-              Text(shift == null ? 'إضافة فترة/رقم' : 'تعديل الفترة', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+              Text(shift == null ? 'إضافة فترة/رقم' : 'تعديل الفترة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
               const SizedBox(height: 16),
               TextField(controller: labelController, style: const TextStyle(fontFamily: AppTextStyles.fontFamily), decoration: const InputDecoration(hintText: 'اسم الفترة')),
               const SizedBox(height: 10),
@@ -183,7 +183,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                 child: Container(
                   height: 48,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
+                    gradient: LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   alignment: Alignment.center,
@@ -207,16 +207,16 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         elevation: 0,
-        title: const Text('إعدادات المتجر', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+        title: Text('إعدادات المتجر', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
         actions: [
-          IconButton(icon: const Icon(Icons.save_outlined, color: AppColors.primary), onPressed: _save),
+          IconButton(icon: Icon(Icons.save_outlined, color: AppColors.primary), onPressed: _save),
         ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           const SizedBox(height: 12),
-          const Text('بيانات المتجر', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textSecondary)),
+          Text('بيانات المتجر', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textSecondary)),
           const SizedBox(height: 8),
           _field(_addressController, 'العنوان'),
           const SizedBox(height: 12),
@@ -228,7 +228,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
           const SizedBox(height: 24),
           Row(
             children: [
-              const Expanded(child: Text('الفترات والأرقام', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary))),
+              Expanded(child: Text('الفترات والأرقام', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary))),
               GestureDetector(
                 onTap: () => _editShift(null),
                 child: Container(
@@ -251,9 +251,9 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(shift.label, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                        Text(shift.label, style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
                         const SizedBox(height: 2),
-                        Text('${shift.openTime} — ${shift.closeTime} • ${_shortPhone(shift.phone)}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
+                        Text('${shift.openTime} — ${shift.closeTime} • ${_shortPhone(shift.phone)}', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
                       ],
                     ),
                   ),
@@ -263,7 +263,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
               ),
             ),
           const SizedBox(height: 24),
-          const Text('المدفوعات', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textSecondary)),
+          Text('المدفوعات', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textSecondary)),
           const SizedBox(height: 8),
           Card(child: ListTile(leading: const Icon(Icons.payments_outlined), title: const Text('طرق الدفع'), subtitle: const Text('حسابات سعودية ويمنية وسعر الصرف'), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminPaymentMethodsScreen())))),
         ],
@@ -278,12 +278,12 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
       style: const TextStyle(fontFamily: AppTextStyles.fontFamily),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
+        hintStyle: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
         filled: true,
         fillColor: AppColors.surface,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AppColors.divider)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AppColors.primary)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AppColors.primary)),
       ),
     );
   }

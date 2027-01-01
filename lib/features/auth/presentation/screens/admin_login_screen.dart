@@ -166,10 +166,10 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
             Text(
               'إدارة ${BranchFilter.nameFor(BranchFilter.settingsId)}',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+              style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'لوحة تحكم المدير',
               textAlign: TextAlign.center,
               style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary),
@@ -182,7 +182,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
               textAlign: TextAlign.center,
               decoration: InputDecoration(
                 hintText: 'رمز الدخول',
-                hintStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
+                hintStyle: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
                 filled: true,
                 fillColor: AppColors.surface,
                 enabledBorder: OutlineInputBorder(
@@ -236,7 +236,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                 height: 52,
                 decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.divider)),
                 alignment: Alignment.center,
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(Icons.storefront_outlined, color: AppColors.textSecondary, size: 20),
@@ -264,15 +264,15 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Spacer(),
-              const Icon(Icons.storefront_rounded, size: 46, color: AppColors.primary),
+              Icon(Icons.storefront_rounded, size: 46, color: AppColors.primary),
               const SizedBox(height: 14),
-              const Text(
+              Text(
                 'اختر المحل',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'كل محل له طلباته وإعداداته وعروضه، والمنتجات مشتركة بين المحلين.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12.5, height: 1.6, color: AppColors.textSecondary),
@@ -301,23 +301,23 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                               decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: AppColors.divider)),
                               clipBehavior: Clip.antiAlias,
                               child: b.logoUrl.isEmpty
-                                  ? const Icon(Icons.store, color: AppColors.textSecondary)
-                                  : Image.network(b.logoUrl, fit: BoxFit.cover, errorBuilder: (_, _, _) => const Icon(Icons.store, color: AppColors.textSecondary)),
+                                  ? Icon(Icons.store, color: AppColors.textSecondary)
+                                  : Image.network(b.logoUrl, fit: BoxFit.cover, errorBuilder: (_, _, _) => Icon(Icons.store, color: AppColors.textSecondary)),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(b.name, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+                                  Text(b.name, style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
                                   if (b.address.isNotEmpty) ...[
                                     const SizedBox(height: 3),
-                                    Text(b.address, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11.5, color: AppColors.textSecondary)),
+                                    Text(b.address, style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11.5, color: AppColors.textSecondary)),
                                   ],
                                 ],
                               ),
                             ),
-                            const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppColors.textSecondary),
+                            Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppColors.textSecondary),
                           ],
                         ),
                       ),

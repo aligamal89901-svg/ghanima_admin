@@ -74,9 +74,9 @@ class AdminOrdersScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         elevation: 0,
-        title: const Text('لوحة الإدارة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+        title: Text('لوحة الإدارة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
         actions: [
-          IconButton(icon: const Icon(Icons.arrow_back, color: AppColors.textSecondary), tooltip: 'رجوع لاختيار المحل', onPressed: () => _logout(context)),
+          IconButton(icon: Icon(Icons.arrow_back, color: AppColors.textSecondary), tooltip: 'رجوع لاختيار المحل', onPressed: () => _logout(context)),
         ],
       ),
       body: ListView(
@@ -85,7 +85,7 @@ class AdminOrdersScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
+              gradient: LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Column(
@@ -187,15 +187,15 @@ class _MenuTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                  Text(label, style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
                   if (note != null) ...[
                     const SizedBox(height: 2),
-                    Text(note!, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
+                    Text(note!, style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
                   ],
                 ],
               ),
             ),
-            const Icon(Icons.chevron_left, size: 18, color: AppColors.textSecondary),
+            Icon(Icons.chevron_left, size: 18, color: AppColors.textSecondary),
           ],
         ),
       ),
@@ -275,17 +275,17 @@ class _PickupCodeDialogState extends State<_PickupCodeDialog> {
     return AlertDialog(
       backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: const Text('رمز استلام المتجر', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+      title: Text('رمز استلام المتجر', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
       content: _loading
           ? const SizedBox(height: 60, child: Center(child: CircularProgressIndicator()))
           : Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('هذا الرمز يُطلب عند فتح "طلبات المتجر" من شاشة الدخول. احفظه لدى موظفي الاستلام فقط.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, color: AppColors.textSecondary, height: 1.6)),
+                Text('هذا الرمز يُطلب عند فتح "طلبات المتجر" من شاشة الدخول. احفظه لدى موظفي الاستلام فقط.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, color: AppColors.textSecondary, height: 1.6)),
                 const SizedBox(height: 14),
                 if (_current.isNotEmpty) ...[
-                  const Text('الرمز الحالي (اضغط مطولاً للنسخ):', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+                  Text('الرمز الحالي (اضغط مطولاً للنسخ):', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
                   const SizedBox(height: 6),
                   Container(
                     width: double.infinity,
@@ -294,7 +294,7 @@ class _PickupCodeDialogState extends State<_PickupCodeDialog> {
                     child: SelectableText(
                       _current,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.primary, letterSpacing: 2),
+                      style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.primary, letterSpacing: 2),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -304,11 +304,11 @@ class _PickupCodeDialogState extends State<_PickupCodeDialog> {
                   textAlign: TextAlign.center,
                   decoration: InputDecoration(
                     hintText: 'الرمز الجديد',
-                    hintStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
+                    hintStyle: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
                     filled: true,
                     fillColor: AppColors.background,
                     enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: _error != null ? const Color(0xFFD32F2F) : AppColors.divider)),
-                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.primary)),
+                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppColors.primary)),
                   ),
                 ),
                 if (_error != null) ...[
@@ -318,12 +318,12 @@ class _PickupCodeDialogState extends State<_PickupCodeDialog> {
               ],
             ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('إلغاء', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary))),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text('إلغاء', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary))),
         TextButton(
           onPressed: _saving || _loading ? null : _save,
           child: _saving
               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('حفظ', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontWeight: FontWeight.w700, color: AppColors.primary)),
+              : Text('حفظ', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontWeight: FontWeight.w700, color: AppColors.primary)),
         ),
       ],
     );

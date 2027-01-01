@@ -233,7 +233,7 @@ class _AdminPrepScreenState extends State<AdminPrepScreen> {
                                         children: [
                                           Text(
                                             x['product_name'] as String,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontFamily:
                                                   AppTextStyles.fontFamily,
                                               fontSize: 13,
@@ -244,7 +244,7 @@ class _AdminPrepScreenState extends State<AdminPrepScreen> {
                                           const SizedBox(height: 3),
                                           Text(
                                             'طلب العميل: ${x['quantity']}',
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontFamily:
                                                   AppTextStyles.fontFamily,
                                               fontSize: 11,
@@ -269,7 +269,7 @@ class _AdminPrepScreenState extends State<AdminPrepScreen> {
                                     ),
                                     Text(
                                       '${avail[x['id'].toString()] ?? 0}',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontFamily: AppTextStyles.fontFamily,
                                         fontSize: 15,
                                         fontWeight: FontWeight.w900,

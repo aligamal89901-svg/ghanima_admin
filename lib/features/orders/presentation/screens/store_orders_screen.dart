@@ -194,7 +194,7 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         elevation: 0,
-        title: const Text(
+        title: Text(
           'طلبات الاستلام من المتجر',
           style: TextStyle(
             fontFamily: AppTextStyles.fontFamily,
@@ -205,7 +205,7 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_outlined, color: AppColors.primary),
+            icon: Icon(Icons.refresh_outlined, color: AppColors.primary),
             onPressed: () => widget.orders.refresh(),
           ),
         ],
@@ -259,7 +259,7 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
                   order.customerName ?? order.id,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTextStyles.fontFamily,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -294,7 +294,7 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
             children: [
               Text(
                 _dateLabel(order.createdAt),
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTextStyles.fontFamily,
                   fontSize: 11,
                   color: AppColors.textSecondary,
@@ -303,7 +303,7 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
               const SizedBox(width: 6),
               Text(
                 '• ${order.itemCount} صنف',
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTextStyles.fontFamily,
                   fontSize: 11,
                   color: AppColors.textSecondary,
@@ -312,7 +312,7 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
               const Spacer(),
               Text(
                 '${order.total.toStringAsFixed(2)} ${AppConstants.currency}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTextStyles.fontFamily,
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
@@ -354,7 +354,7 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
                           children: [
                             Text(
                               x['product_name'] as String,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: AppTextStyles.fontFamily,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
@@ -364,7 +364,7 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
                             const SizedBox(height: 3),
                             Text(
                               'طلب العميل: ${x['quantity']}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: AppTextStyles.fontFamily,
                                 fontSize: 11,
                                 color: AppColors.textSecondary,
@@ -389,7 +389,7 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
                       ),
                       Text(
                         '${avail[x['id'].toString()] ?? 0}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: AppTextStyles.fontFamily,
                           fontSize: 15,
                           fontWeight: FontWeight.w900,

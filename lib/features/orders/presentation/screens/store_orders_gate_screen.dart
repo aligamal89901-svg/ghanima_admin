@@ -93,7 +93,7 @@ class _StoreOrdersGateScreenState extends State<StoreOrdersGateScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         elevation: 0,
-        title: const Text('طلبات المتجر', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+        title: Text('طلبات المتجر', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
       ),
       body: ListView(
         padding: const EdgeInsets.all(24),
@@ -106,7 +106,7 @@ class _StoreOrdersGateScreenState extends State<StoreOrdersGateScreen> {
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
             ),
-            child: const Row(
+            child: Row(
               children: [
                 Icon(Icons.storefront_outlined, color: AppColors.primary, size: 28),
                 SizedBox(width: 12),
@@ -126,7 +126,7 @@ class _StoreOrdersGateScreenState extends State<StoreOrdersGateScreen> {
             textAlign: TextAlign.center,
             decoration: InputDecoration(
               hintText: 'رمز الاستلام',
-              hintStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
+              hintStyle: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
               filled: true,
               fillColor: AppColors.surface,
               enabledBorder: OutlineInputBorder(
@@ -135,7 +135,7 @@ class _StoreOrdersGateScreenState extends State<StoreOrdersGateScreen> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.primary),
+                borderSide: BorderSide(color: AppColors.primary),
               ),
             ),
           ),
@@ -149,7 +149,7 @@ class _StoreOrdersGateScreenState extends State<StoreOrdersGateScreen> {
             child: Container(
               height: 52,
               decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
+                gradient: LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
                 borderRadius: BorderRadius.circular(14),
               ),
               alignment: Alignment.center,

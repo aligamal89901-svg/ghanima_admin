@@ -17,18 +17,18 @@ class AdminDriversScreen extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
+        title: Text(
           'حذف المندوب',
           style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
         ),
         content: Text(
           'هل تريد حذف «${driver.name}» نهائيًا؟',
-          style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary),
+          style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('تراجع', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary)),
+            child: Text('تراجع', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary)),
           ),
           TextButton(
             onPressed: () {
@@ -49,7 +49,7 @@ class AdminDriversScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         elevation: 0,
-        title: const Text(
+        title: Text(
           'المندوبين',
           style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
         ),
@@ -66,7 +66,7 @@ class AdminDriversScreen extends StatelessWidget {
         builder: (context, child) {
           final items = drivers.items;
           if (items.isEmpty) {
-            return const Center(
+            return Center(
               child: Text(
                 'لا يوجد مندوبين، أضف أول مندوب بزر +.',
                 style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textSecondary),
@@ -102,10 +102,10 @@ class AdminDriversScreen extends StatelessWidget {
                               child: Image.network(
                                 driver.photoUrl!,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => const Icon(Icons.person_outline, color: AppColors.primary, size: 26),
+                                errorBuilder: (_, _, _) => Icon(Icons.person_outline, color: AppColors.primary, size: 26),
                               ),
                             )
-                          : const Icon(Icons.person_outline, color: AppColors.primary, size: 26),
+                          : Icon(Icons.person_outline, color: AppColors.primary, size: 26),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -114,7 +114,7 @@ class AdminDriversScreen extends StatelessWidget {
                         children: [
                           Text(
                             driver.name,
-                            style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                            style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
                           ),
                           const SizedBox(height: 6),
                           Row(
@@ -169,7 +169,7 @@ class AdminDriversScreen extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTextStyles.fontFamily,
               fontSize: 10,
               fontWeight: FontWeight.w600,
@@ -341,7 +341,7 @@ class _DriverFormScreenState extends State<DriverFormScreen> {
         elevation: 0,
         title: Text(
           widget.driver == null ? 'إضافة مندوب' : 'تعديل مندوب',
-          style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+          style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
         ),
       ),
       body: ListView(
@@ -368,10 +368,10 @@ class _DriverFormScreenState extends State<DriverFormScreen> {
                                 child: Image.network(
                                   _photoUrl!,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) => const Icon(Icons.add_photo_alternate_outlined, size: 32, color: AppColors.textSecondary),
+                                  errorBuilder: (_, _, _) => Icon(Icons.add_photo_alternate_outlined, size: 32, color: AppColors.textSecondary),
                                 ),
                               )
-                            : const Column(
+                            : Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Icon(Icons.add_photo_alternate_outlined, size: 30, color: AppColors.textSecondary),
@@ -423,7 +423,7 @@ class _DriverFormScreenState extends State<DriverFormScreen> {
               child: DropdownButton<String>(
                 value: _vehicleType,
                 isExpanded: true,
-                items: const [
+                items: [
                   DropdownMenuItem(
                     value: 'motorcycle',
                     child: Row(
@@ -493,7 +493,7 @@ class _DriverFormScreenState extends State<DriverFormScreen> {
             child: Container(
               height: 52,
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
+                gradient: LinearGradient(
                   colors: [AppColors.primary, AppColors.primaryDark],
                   begin: AlignmentDirectional.topStart,
                   end: AlignmentDirectional.bottomEnd,
@@ -524,12 +524,12 @@ class _DriverFormScreenState extends State<DriverFormScreen> {
       keyboardType: keyboard,
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
+        hintStyle: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
         filled: true,
         fillColor: AppColors.surface,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AppColors.divider)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AppColors.primary)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AppColors.primary)),
       ),
     );
   }

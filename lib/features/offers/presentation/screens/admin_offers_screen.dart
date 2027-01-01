@@ -73,10 +73,10 @@ class _AdminOffersScreenState extends State<AdminOffersScreen> {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('حذف العرض', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-        content: Text('هل تريد حذف «${offer.title}» نهائيًا؟', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary)),
+        title: Text('حذف العرض', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+        content: Text('هل تريد حذف «${offer.title}» نهائيًا؟', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary)),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('تراجع', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary))),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text('تراجع', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary))),
           TextButton(
             onPressed: () {
               Navigator.of(dialogContext).pop();
@@ -96,19 +96,19 @@ class _AdminOffersScreenState extends State<AdminOffersScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         elevation: 0,
-        title: const Text('إدارة العروض', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+        title: Text('إدارة العروض', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: AppColors.primary),
+            icon: Icon(Icons.refresh_rounded, color: AppColors.primary),
             tooltip: 'إعادة الجلب',
             onPressed: () => widget.offers.load(),
           ),
           IconButton(
-            icon: const Icon(Icons.inventory_2_outlined, color: AppColors.primary),
+            icon: Icon(Icons.inventory_2_outlined, color: AppColors.primary),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => AdminProductsScreen(products: widget.products, orders: widget.orders, settings: widget.settings))),
           ),
           IconButton(
-            icon: const Icon(Icons.settings_outlined, color: AppColors.primary),
+            icon: Icon(Icons.settings_outlined, color: AppColors.primary),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => AdminSettingsScreen(products: widget.products, orders: widget.orders, settings: widget.settings))),
           ),
         ],
@@ -153,19 +153,19 @@ class _AdminOffersScreenState extends State<AdminOffersScreen> {
                     border: Border.all(color: AppColors.divider),
                   ),
                   child: Row(children: [
-                    const Icon(Icons.history_rounded, size: 16, color: AppColors.textSecondary),
+                    Icon(Icons.history_rounded, size: 16, color: AppColors.textSecondary),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         '${widget.offers.expiredCount} عرض منتهي مخفي عن التطبيق — آخرها «${widget.offers.expired.first.title}» انتهى ${_endLabel(widget.offers.expired.first.endAt)}',
-                        style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 10.5, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                        style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 10.5, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
                       ),
                     ),
                   ]),
                 ),
               Expanded(
                 child: items.isEmpty
-                    ? const Center(child: Text('لا توجد عروض، أضف أول عرض بزر +.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textSecondary)))
+                    ? Center(child: Text('لا توجد عروض، أضف أول عرض بزر +.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textSecondary)))
                     : ListView.separated(
                         padding: const EdgeInsets.all(16),
                         itemCount: items.length,
@@ -214,7 +214,7 @@ class _AdminOffersScreenState extends State<AdminOffersScreen> {
                                 const SizedBox(height: 10),
                                 Row(
                                   children: [
-                                    Expanded(child: Text('${_catName(offer.categoryId)} · ${offer.branchLabel} · ${offer.isImageCard ? 'بطاقة صورة' : 'بطاقة نص'}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary))),
+                                    Expanded(child: Text('${_catName(offer.categoryId)} · ${offer.branchLabel} · ${offer.isImageCard ? 'بطاقة صورة' : 'بطاقة نص'}', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary))),
                                     IconButton(
                                       icon: const Icon(Icons.edit_outlined, size: 20),
                                       color: AppColors.primary,
@@ -434,7 +434,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         elevation: 0,
-        title: Text(widget.offer == null ? 'إضافة عرض' : 'تعديل عرض', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+        title: Text(widget.offer == null ? 'إضافة عرض' : 'تعديل عرض', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -493,7 +493,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
                   for (final category in _cats)
                     DropdownMenuItem(
                       value: category['id'],
-                      child: Text(category['name']!, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textPrimary)),
+                      child: Text(category['name']!, style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textPrimary)),
                     ),
                 ],
                 onChanged: (value) => setState(() => _categoryId = value),
@@ -503,7 +503,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
           ],
           if (_cardType == 'text') ...[
           const SizedBox(height: 16),
-          const Text('لون البطاقة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+          Text('لون البطاقة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -527,13 +527,13 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
           ),
           ],
           const SizedBox(height: 16),
-          const Text('مدة ظهور العرض', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+          Text('مدة ظهور العرض', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
           const SizedBox(height: 4),
           Text(
             _cardType == 'image'
                 ? 'تظهر البطاقة حتى هذا الوقت ثم تختفي تلقائيًا من التطبيق.'
                 : 'يختفي العرض من التطبيق تلقائيًا بعد هذا الوقت.',
-            style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11.5, color: AppColors.textSecondary),
+            style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11.5, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 8),
           Row(
@@ -547,9 +547,9 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.calendar_today_outlined, size: 16, color: AppColors.primary),
+                        Icon(Icons.calendar_today_outlined, size: 16, color: AppColors.primary),
                         const SizedBox(width: 8),
-                        Text('${_endDate?.day ?? '-'}/${_endDate?.month ?? '-'}/${_endDate?.year ?? '-'}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                        Text('${_endDate?.day ?? '-'}/${_endDate?.month ?? '-'}/${_endDate?.year ?? '-'}', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
                       ],
                     ),
                   ),
@@ -565,9 +565,9 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.access_time, size: 16, color: AppColors.primary),
+                        Icon(Icons.access_time, size: 16, color: AppColors.primary),
                         const SizedBox(width: 8),
-                        Text('${(_endTime?.hour ?? 21).toString().padLeft(2, '0')}:${(_endTime?.minute ?? 0).toString().padLeft(2, '0')}', textDirection: TextDirection.ltr, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                        Text('${(_endTime?.hour ?? 21).toString().padLeft(2, '0')}:${(_endTime?.minute ?? 0).toString().padLeft(2, '0')}', textDirection: TextDirection.ltr, style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
                       ],
                     ),
                   ),
@@ -585,7 +585,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
             child: Container(
               height: 52,
               decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
+                gradient: LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
                 borderRadius: BorderRadius.circular(20),
               ),
               alignment: Alignment.center,
@@ -605,12 +605,12 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
       style: const TextStyle(fontFamily: AppTextStyles.fontFamily),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
+        hintStyle: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary),
         filled: true,
         fillColor: AppColors.surface,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide(color: AppColors.divider)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: const BorderSide(color: AppColors.primary)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide(color: AppColors.primary)),
       ),
     );
   }

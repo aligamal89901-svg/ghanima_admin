@@ -127,7 +127,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
         elevation: 0,
         title: Text(
           'تفاصيل الطلب ${widget.order.id}',
-          style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+          style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
         ),
       ),
       body: ListenableBuilder(
@@ -149,7 +149,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                       child: Text(orderStatusLabel(current.status), style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w700, color: statusColor)),
                     ),
                     const Spacer(),
-                    Text(_dateLabel(current.createdAt), style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
+                    Text(_dateLabel(current.createdAt), style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
                   ],
                 ),
               ),
@@ -187,10 +187,10 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                         padding: const EdgeInsets.only(bottom: 10),
                         child: Row(
                           children: [
-                            Expanded(child: Text(item.product.name, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary))),
-                            Text('${item.quantity} × ${item.product.price.toStringAsFixed(2)}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, color: AppColors.textSecondary)),
+                            Expanded(child: Text(item.product.name, style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary))),
+                            Text('${item.quantity} × ${item.product.price.toStringAsFixed(2)}', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, color: AppColors.textSecondary)),
                             const SizedBox(width: 10),
-                            Text('${(item.product.price * item.quantity).toStringAsFixed(2)} ${AppConstants.currency}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                            Text('${(item.product.price * item.quantity).toStringAsFixed(2)} ${AppConstants.currency}', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
                           ],
                         ),
                       ),
@@ -198,8 +198,8 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('الإجمالي', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-                        Text('${current.total.toStringAsFixed(2)} ${AppConstants.currency}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.primary)),
+                        Text('الإجمالي', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                        Text('${current.total.toStringAsFixed(2)} ${AppConstants.currency}', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.primary)),
                       ],
                     ),
                   ],
@@ -218,12 +218,12 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                       tint: AppColors.background,
                       child: Row(children: [
                         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(x['product_name'] as String, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                          Text(x['product_name'] as String, style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
                           const SizedBox(height: 3),
-                          Text('طلب العميل: ${x['quantity']}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
+                          Text('طلب العميل: ${x['quantity']}', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
                         ])),
                         IconButton(icon: const Icon(Icons.remove_circle_outline_rounded, size: 22), color: AppColors.textSecondary, onPressed: () => setState(() => _avail[x['id'] as String] = ((_avail[x['id'] as String] ?? 0) - 1).clamp(0, 999))),
-                        Text('${_avail[x['id'] as String] ?? 0}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 15, fontWeight: FontWeight.w900, color: AppColors.primary)),
+                        Text('${_avail[x['id'] as String] ?? 0}', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 15, fontWeight: FontWeight.w900, color: AppColors.primary)),
                         IconButton(icon: const Icon(Icons.add_circle_outline_rounded, size: 22), color: AppColors.primary, onPressed: () => setState(() => _avail[x['id'] as String] = ((_avail[x['id'] as String] ?? 0) + 1).clamp(0, 999))),
                       ]),
                     ),
@@ -276,7 +276,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, color: AppColors.textSecondary)),
+        Text(label, style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, color: AppColors.textSecondary)),
         Flexible(
           child: Padding(
             padding: const EdgeInsetsDirectional.only(start: 12),
@@ -284,7 +284,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
               value,
               textDirection: ltr ? TextDirection.ltr : TextDirection.rtl,
               textAlign: TextAlign.end,
-              style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+              style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
             ),
           ),
         ),

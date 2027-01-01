@@ -87,10 +87,10 @@ class _DriverArchiveScreenState extends State<DriverArchiveScreen> {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(title, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-        content: Text(message, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary)),
+        title: Text(title, style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+        content: Text(message, style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary)),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('تراجع', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary))),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text('تراجع', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary))),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('حذف نهائي', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontWeight: FontWeight.w700, color: Color(0xFFD32F2F))),
@@ -139,7 +139,7 @@ class _DriverArchiveScreenState extends State<DriverArchiveScreen> {
       isScrollControlled: true,
       builder: (sheetContext) => Container(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
@@ -154,7 +154,7 @@ class _DriverArchiveScreenState extends State<DriverArchiveScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            Text('تفاصيل الطلب ${d.orderId}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+            Text('تفاصيل الطلب ${d.orderId}', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
             const SizedBox(height: 12),
             _infoRow('العميل', (order['customer_name'] as String?) ?? 'عميل'),
             const Divider(height: 16),
@@ -171,8 +171,8 @@ class _DriverArchiveScreenState extends State<DriverArchiveScreen> {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Row(
                   children: [
-                    Expanded(child: Text('${r['product_name']} × ${r['quantity']}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textPrimary))),
-                    Text('${(double.tryParse(r['product_price'].toString()) ?? 0) * ((r['quantity'] as num).toInt())} ${AppConstants.currency}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                    Expanded(child: Text('${r['product_name']} × ${r['quantity']}', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textPrimary))),
+                    Text('${(double.tryParse(r['product_price'].toString()) ?? 0) * ((r['quantity'] as num).toInt())} ${AppConstants.currency}', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
                   ],
                 ),
               ),
@@ -180,8 +180,8 @@ class _DriverArchiveScreenState extends State<DriverArchiveScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('الإجمالي', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-                Text('${(double.tryParse(order['total'].toString()) ?? 0).toStringAsFixed(2)} ${AppConstants.currency}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.primary)),
+                Text('الإجمالي', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                Text('${(double.tryParse(order['total'].toString()) ?? 0).toStringAsFixed(2)} ${AppConstants.currency}', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.primary)),
               ],
             ),
             const SizedBox(height: 16),
@@ -198,7 +198,7 @@ class _DriverArchiveScreenState extends State<DriverArchiveScreen> {
                 height: 46,
                 decoration: BoxDecoration(border: Border.all(color: AppColors.primary), borderRadius: BorderRadius.circular(12)),
                 alignment: Alignment.center,
-                child: const Text('عرض المحادثة (للقراءة فقط)', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                child: Text('عرض المحادثة (للقراءة فقط)', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary)),
               ),
             ),
           ],
@@ -211,7 +211,7 @@ class _DriverArchiveScreenState extends State<DriverArchiveScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, color: AppColors.textSecondary)),
+        Text(label, style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, color: AppColors.textSecondary)),
         Flexible(
           child: Padding(
             padding: const EdgeInsetsDirectional.only(start: 12),
@@ -219,7 +219,7 @@ class _DriverArchiveScreenState extends State<DriverArchiveScreen> {
               value,
               textDirection: ltr ? TextDirection.ltr : TextDirection.rtl,
               textAlign: TextAlign.end,
-              style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+              style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
             ),
           ),
         ),
@@ -237,7 +237,7 @@ class _DriverArchiveScreenState extends State<DriverArchiveScreen> {
         elevation: 0,
         title: Text(
           _selecting ? 'محدد: ${_selected.length}' : 'الأرشيف — المكتملة',
-          style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+          style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
         ),
         actions: [
           if (_selecting) ...[
@@ -247,7 +247,7 @@ class _DriverArchiveScreenState extends State<DriverArchiveScreen> {
               onPressed: _selected.isEmpty ? null : () => _deleteOrders(_selected.toList()),
             ),
             IconButton(
-              icon: const Icon(Icons.close, color: AppColors.textSecondary),
+              icon: Icon(Icons.close, color: AppColors.textSecondary),
               tooltip: 'إلغاء التحديد',
               onPressed: () => setState(() {
                 _selecting = false;
@@ -256,7 +256,7 @@ class _DriverArchiveScreenState extends State<DriverArchiveScreen> {
             ),
           ] else ...[
             IconButton(
-              icon: const Icon(Icons.checklist_outlined, color: AppColors.primary),
+              icon: Icon(Icons.checklist_outlined, color: AppColors.primary),
               tooltip: 'تحديد متعدد',
               onPressed: archived.isEmpty ? null : () => setState(() => _selecting = true),
             ),
@@ -265,14 +265,14 @@ class _DriverArchiveScreenState extends State<DriverArchiveScreen> {
               tooltip: 'حذف الكل',
               onPressed: archived.isEmpty ? null : () => _deleteOrders(archived.map((d) => d.orderId).toList()),
             ),
-            IconButton(icon: const Icon(Icons.refresh, color: AppColors.primary), onPressed: _load),
+            IconButton(icon: Icon(Icons.refresh, color: AppColors.primary), onPressed: _load),
           ],
         ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : archived.isEmpty
-              ? const Center(child: Text('لا توجد طلبات مكتملة في الأرشيف.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textSecondary)))
+              ? Center(child: Text('لا توجد طلبات مكتملة في الأرشيف.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textSecondary)))
               : ListView.separated(
                   padding: const EdgeInsets.all(16),
                   itemCount: archived.length,
@@ -325,7 +325,7 @@ class _DriverArchiveScreenState extends State<DriverArchiveScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(customerName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                  Text(customerName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
                   const SizedBox(height: 4),
                   Text(
                     status == 'cancelled' ? 'ملغي' : 'تم التسليم',
@@ -334,7 +334,7 @@ class _DriverArchiveScreenState extends State<DriverArchiveScreen> {
                 ],
               ),
             ),
-            Text('${total.toStringAsFixed(2)} ${AppConstants.currency}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary)),
+            Text('${total.toStringAsFixed(2)} ${AppConstants.currency}', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary)),
             if (!_selecting) ...[
               const SizedBox(width: 8),
               GestureDetector(

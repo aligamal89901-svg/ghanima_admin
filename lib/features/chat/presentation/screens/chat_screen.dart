@@ -105,10 +105,10 @@ class _ChatScreenState extends State<ChatScreen> {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('إنهاء الجلسة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-        content: const Text('بعد الإنهاء ستُقفل المحادثة نهائيًا لهذا الطلب ولن يتمكن الطرفان من إرسال رسائل جديدة.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary)),
+        title: Text('إنهاء الجلسة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+        content: Text('بعد الإنهاء ستُقفل المحادثة نهائيًا لهذا الطلب ولن يتمكن الطرفان من إرسال رسائل جديدة.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary)),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('تراجع', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary))),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text('تراجع', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary))),
           TextButton(
             onPressed: () {
               Navigator.of(dialogContext).pop();
@@ -149,15 +149,15 @@ class _ChatScreenState extends State<ChatScreen> {
               height: 40,
               decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.background, border: Border.all(color: AppColors.divider)),
               child: _partnerPhoto != null && _partnerPhoto!.isNotEmpty
-                  ? ClipOval(child: Image.network(_partnerPhoto!, fit: BoxFit.cover, errorBuilder: (_, _, _) => const Icon(Icons.person_outline, color: AppColors.primary, size: 20)))
-                  : const Icon(Icons.person_outline, color: AppColors.primary, size: 20),
+                  ? ClipOval(child: Image.network(_partnerPhoto!, fit: BoxFit.cover, errorBuilder: (_, _, _) => Icon(Icons.person_outline, color: AppColors.primary, size: 20)))
+                  : Icon(Icons.person_outline, color: AppColors.primary, size: 20),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(_partnerName.isEmpty ? '...' : _partnerName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                  Text(_partnerName.isEmpty ? '...' : _partnerName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
                   Text(
                     _chat.ended ? 'جلسة منتهية' : (_chat.chatOpen ? 'المحادثة مفتوحة · $_partnerSubtitle' : 'بانتظار تجهيز الطلب · $_partnerSubtitle'),
                     style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: _chat.ended ? const Color(0xFFD32F2F) : (_chat.chatOpen ? const Color(0xFF2E9E63) : AppColors.textSecondary)),
@@ -179,7 +179,7 @@ class _ChatScreenState extends State<ChatScreen> {
               if (!_chat.ended && _chat.chatOpen && widget.meType == 'driver' && _chat.delivery?.status == 'ready') _buildEndSessionButton(),
               Expanded(
                 child: _chat.messages.isEmpty
-                    ? const Center(child: Text('لا توجد رسائل بعد.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary)))
+                    ? Center(child: Text('لا توجد رسائل بعد.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary)))
                     : ListView.builder(
                         controller: _scroll,
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -207,7 +207,7 @@ class _ChatScreenState extends State<ChatScreen> {
         margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
+          gradient: LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
           borderRadius: BorderRadius.circular(16),
         ),
         child: Row(
@@ -279,7 +279,7 @@ class _ChatScreenState extends State<ChatScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
         decoration: BoxDecoration(
-          gradient: mine ? const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd) : null,
+          gradient: mine ? LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd) : null,
           color: mine ? null : AppColors.surface,
           borderRadius: BorderRadius.circular(16),
           border: mine ? null : Border.all(color: AppColors.divider),
@@ -311,7 +311,7 @@ class _ChatScreenState extends State<ChatScreen> {
               onSubmitted: (_) => _send(),
               decoration: InputDecoration(
                 hintText: enabled ? 'اكتب رسالتك...' : 'المحادثة غير متاحة حاليًا',
-                hintStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary),
+                hintStyle: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary),
                 filled: true,
                 fillColor: AppColors.background,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -326,7 +326,7 @@ class _ChatScreenState extends State<ChatScreen> {
               width: 46,
               height: 46,
               decoration: BoxDecoration(
-                gradient: enabled ? const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd) : null,
+                gradient: enabled ? LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd) : null,
                 color: enabled ? null : AppColors.background,
                 shape: BoxShape.circle,
               ),

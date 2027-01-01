@@ -118,13 +118,13 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('تأكيد تغيير الحالة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-        content: Text('تغيير حالة الطلب إلى "$nextLabel"؟', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary)),
+        title: Text('تأكيد تغيير الحالة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+        content: Text('تغيير حالة الطلب إلى "$nextLabel"؟', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary)),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('تراجع', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary))),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text('تراجع', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary))),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('تأكيد', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontWeight: FontWeight.w700, color: AppColors.primary)),
+            child: Text('تأكيد', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontWeight: FontWeight.w700, color: AppColors.primary)),
           ),
         ],
       ),
@@ -199,10 +199,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(title, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-        content: Text(message, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary)),
+        title: Text(title, style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+        content: Text(message, style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, color: AppColors.textSecondary)),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('تراجع', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary))),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text('تراجع', style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColors.textSecondary))),
           TextButton(
             onPressed: () {
               Navigator.of(dialogContext).pop();
@@ -236,13 +236,13 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('طلباتي المعلقة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-            Text(widget.driver.name, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
+            Text('طلباتي المعلقة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+            Text(widget.driver.name, style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
           ],
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.archive_outlined, color: AppColors.primary),
+            icon: Icon(Icons.archive_outlined, color: AppColors.primary),
             tooltip: 'الأرشيف — الطلبات المكتملة',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
@@ -257,9 +257,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
               ),
             ),
           ),
-          IconButton(icon: const Icon(Icons.refresh, color: AppColors.primary), onPressed: _load),
+          IconButton(icon: Icon(Icons.refresh, color: AppColors.primary), onPressed: _load),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert, color: AppColors.textSecondary),
+            icon: Icon(Icons.more_vert, color: AppColors.textSecondary),
             onSelected: (value) {
               if (value == 'switch') {
                 _confirmLeave(_switchNumber, 'تغيير الرقم', 'ستخرج من جلست الحالية وتدخل برقم آخر.');
@@ -277,7 +277,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : pending.isEmpty
-              ? const Center(child: Text('لا توجد طلبات معلقة حاليًا.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textSecondary)))
+              ? Center(child: Text('لا توجد طلبات معلقة حاليًا.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textSecondary)))
               : ListView.separated(
                   padding: const EdgeInsets.all(16),
                   itemCount: pending.length,
@@ -308,30 +308,30 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(customerName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                    Text(customerName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
                     if (customerPhone.isNotEmpty)
-                      Text(customerPhone, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
+                      Text(customerPhone, style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: AppColors.textSecondary)),
                   ],
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
-                child: Text(d.statusLabel, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                child: Text(d.statusLabel, style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.primary)),
               ),
             ],
           ),
           const SizedBox(height: 8),
           Row(
             children: [
-              const Icon(Icons.chat_bubble_outline, size: 14, color: AppColors.textSecondary),
+              Icon(Icons.chat_bubble_outline, size: 14, color: AppColors.textSecondary),
               const SizedBox(width: 6),
               Text(
                 d.ended ? 'جلسة منتهية' : (d.chatEnabled ? 'محادثة مفتوحة' : 'المحادثة تفتح عند الجهوزية'),
                 style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, color: d.ended ? const Color(0xFFD32F2F) : (d.chatEnabled ? const Color(0xFF2E9E63) : AppColors.textSecondary)),
               ),
               const Spacer(),
-              Text('${total.toStringAsFixed(2)} ${AppConstants.currency}', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary)),
+              Text('${total.toStringAsFixed(2)} ${AppConstants.currency}', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary)),
             ],
           ),
           const SizedBox(height: 10),
@@ -344,7 +344,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                     child: Container(
                       height: 40,
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
+                        gradient: LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       alignment: Alignment.center,

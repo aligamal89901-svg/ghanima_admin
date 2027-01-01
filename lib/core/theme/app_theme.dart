@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
+import '../branch_filter.dart';
 
 class AppColors {
-  // Light Theme Colors — مستوحاة من شعار تموينات غنيمة
-  static const Color primary = Color(0xFFC2185B); // ماجنتا عميق (لون الهوية)
-  static const Color primaryDark = Color(0xFF8E1043); // للتدرجات
-  static const Color secondary = Color(0xFFD97706); // كهرماني للشارات
-  static const Color background = Color(0xFFFDF6F8); // وردي فاتح جدًا هادئ
-  static const Color surface = Color(0xFFFFFFFF); // أبيض نقي
-  static const Color textPrimary = Color(0xFF1A1A1A); // نص أساسي
-  static const Color textSecondary = Color(0xFF6B7280); // نص ثانوي
-  static const Color divider = Color(0xFFE5E7EB); // فواصل
+  // ألوان المحل الحالي: تقرأ الفرع المختار، فتصير بحران خضراء وغنيمة وردية
+  // في كل شاشة، بما فيها الشاشات الداخلية. القيم الافتراضية هي هوية غنيمة.
+  static Color get primary => BranchFilter.selectedId == 2 ? const Color(0xFF0B6B3A) : const Color(0xFFC2185B);
+  static Color get primaryDark => BranchFilter.selectedId == 2 ? const Color(0xFF064A28) : const Color(0xFF8E1043);
+  static Color get secondary => BranchFilter.selectedId == 2 ? const Color(0xFFC9A227) : const Color(0xFFD97706);
+  static Color get background => BranchFilter.selectedId == 2 ? const Color(0xFFF6F1DE) : const Color(0xFFFDF6F8);
+  static Color get surface => BranchFilter.selectedId == 2 ? const Color(0xFFFFFDF4) : const Color(0xFFFFFFFF);
+  static Color get textPrimary => BranchFilter.selectedId == 2 ? const Color(0xFF123524) : const Color(0xFF1A1A1A);
+  static Color get textSecondary => BranchFilter.selectedId == 2 ? const Color(0xFF5F6F5A) : const Color(0xFF6B7280);
+  static Color get divider => BranchFilter.selectedId == 2 ? const Color(0xFFE2D3A8) : const Color(0xFFE5E7EB);
 }
 
 class AppTextStyles {
