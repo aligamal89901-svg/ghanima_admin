@@ -183,7 +183,10 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
- BranchFilterBar(showAll: false, onChanged: _loadForBranch), Card(child: ListTile(leading: const Icon(Icons.payments_outlined), title: const Text('طرق الدفع'), subtitle: const Text('حسابات سعودية ويمنية وسعر الصرف'), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminPaymentMethodsScreen())))),
+ BranchFilterBar(showAll: false, onChanged: _loadForBranch),
+          const SizedBox(height: 12),
+          const Text('بيانات المتجر', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textSecondary)),
+          const SizedBox(height: 8),
           _field(_addressController, 'العنوان'),
           const SizedBox(height: 12),
           _field(_mapController, 'رابط الخريطة'),
@@ -228,6 +231,10 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                 ],
               ),
             ),
+          const SizedBox(height: 24),
+          const Text('المدفوعات', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textSecondary)),
+          const SizedBox(height: 8),
+          Card(child: ListTile(leading: const Icon(Icons.payments_outlined), title: const Text('طرق الدفع'), subtitle: const Text('حسابات سعودية ويمنية وسعر الصرف'), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminPaymentMethodsScreen())))),
         ],
       ),
     );

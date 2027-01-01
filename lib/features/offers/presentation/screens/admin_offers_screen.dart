@@ -143,6 +143,27 @@ class _AdminOffersScreenState extends State<AdminOffersScreen> {
                     Expanded(child: Text(err, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFFD32F2F)))),
                   ]),
                 ),
+              if (widget.offers.expiredCount > 0)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: AppColors.textSecondary.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.divider),
+                  ),
+                  child: Row(children: [
+                    const Icon(Icons.history_rounded, size: 16, color: AppColors.textSecondary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '${widget.offers.expiredCount} عرض منتهي مخفي عن التطبيق — آخرها «${widget.offers.expired.first.title}» انتهى ${_endLabel(widget.offers.expired.first.endAt)}',
+                        style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 10.5, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                      ),
+                    ),
+                  ]),
+                ),
               Expanded(
                 child: items.isEmpty
                     ? const Center(child: Text('لا توجد عروض، أضف أول عرض بزر +.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: AppColors.textSecondary)))
@@ -268,7 +289,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
       _endTime = TimeOfDay(hour: offer.endAt.hour, minute: offer.endAt.minute);
     } else {
       _branchId = BranchFilter.formBranchId == 2 ? 2 : (BranchFilter.formBranchId == 0 ? 0 : 1);
-      _endDate = DateTime.now().add(const Duration(days: 1));
+      _endDate = DateTime.now().add(const Duration(days: 7));
       _endTime = const TimeOfDay(hour: 21, minute: 0);
     }
     _loadCats();
@@ -349,12 +370,16 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
       setState(() => _errorText = 'أدخل عنوانًا ونسبة خصم بين 1 و 99.');
       return;
     }
-    if (_cardType == 'text' && (_endDate == null || _endTime == null)) {
+    if (_endDate == null || _endTime == null) {
       setState(() => _errorText = 'حدد تاريخ ووقت نهاية العرض.');
       return;
     }
 
-    final endAt = _endDate == null ? DateTime.now().add(const Duration(days: 365)) : DateTime(_endDate!.year, _endDate!.month, _endDate!.day, _endTime?.hour ?? 23, _endTime?.minute ?? 59);
+    final endAt = DateTime(_endDate!.year, _endDate!.month, _endDate!.day, _endTime!.hour, _endTime!.minute);
+    if (!endAt.isAfter(DateTime.now())) {
+      setState(() => _errorText = 'وقت النهاية مضى — اختر وقتًا في المستقبل وإلا سيختفي العرض فورًا.');
+      return;
+    }
 
     if (_cardType == 'image' && _imageBytes == null && (_imageUrl == null || _imageUrl!.trim().isEmpty)) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اختر صورة البطاقة أولاً — المقاس المطلوب 1200×500 بكسل')));
@@ -375,7 +400,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
     if (!mounted) return;
     final offer = OfferModel(
       id: widget.offer?.id ?? widget.offers.nextId(),
-      title: _cardType == 'image' ? 'بطاقة صورة' : title,
+      title: _cardType == 'image' ? (title.isEmpty ? 'بطاقة صورة' : title) : title,
       subtitle: _cardType == 'image' ? '' : _subtitleController.text.trim(),
       badge: _cardType == 'image' ? '' : _badgeController.text.trim(),
       discountPercent: _cardType == 'image' ? 0 : discount,
@@ -388,10 +413,17 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
       branchId: _branchId,
     );
 
+    setState(() { _errorText = null; _uploading = true; });
+    final String? err;
     if (widget.offer == null) {
-      widget.offers.add(offer);
+      err = await widget.offers.add(offer);
     } else {
-      widget.offers.update(offer);
+      err = await widget.offers.update(offer);
+    }
+    if (!mounted) return;
+    if (err != null) {
+      setState(() { _errorText = err; _uploading = false; });
+      return;
     }
     Navigator.of(context).pop();
   }
@@ -437,8 +469,8 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
                 const Text('المقاس المطلوب لصورة العرض: 1200×500 بكسل (2.4:1) وستظهر الصورة كاملة دون قص'),
           ],
           const SizedBox(height: 16),
-          if (_cardType == 'text') ...[
           _field(_titleController, _cardType == 'image' ? 'اسم البطاقة (للإدارة فقط، لا يظهر فوق الصورة)' : 'عنوان العرض'),
+          if (_cardType == 'text') ...[
           const SizedBox(height: 12),
           _field(_subtitleController, 'وصف مختصر', lines: 2),
           const SizedBox(height: 12),
@@ -471,8 +503,8 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
           ),
           ],
           if (_cardType == 'text') ...[
-            const SizedBox(height: 16),
-            const Text('لون البطاقة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+          const SizedBox(height: 16),
+          const Text('لون البطاقة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -495,9 +527,15 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
             ],
           ),
           ],
-          if (_cardType == 'text') ...[
           const SizedBox(height: 16),
-          const Text('نهاية العرض', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+          const Text('مدة ظهور العرض', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+          const SizedBox(height: 4),
+          Text(
+            _cardType == 'image'
+                ? 'تظهر البطاقة حتى هذا الوقت ثم تختفي تلقائيًا من التطبيق.'
+                : 'يختفي العرض من التطبيق تلقائيًا بعد هذا الوقت.',
+            style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11.5, color: AppColors.textSecondary),
+          ),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -538,7 +576,6 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
               ),
             ],
           ),
-          ],
           if (_errorText != null) ...[
             const SizedBox(height: 8),
             Text(_errorText!, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFD32F2F))),
@@ -553,7 +590,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
                 borderRadius: BorderRadius.circular(20),
               ),
               alignment: Alignment.center,
-              child: const Text('حفظ العرض', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
+              child: Text(_uploading ? 'جارٍ الحفظ…' : 'حفظ العرض', style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
             ),
           ),
         ],

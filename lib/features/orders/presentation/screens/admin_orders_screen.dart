@@ -14,6 +14,7 @@ import '../../../auth/presentation/screens/admin_login_screen.dart';
 import '../../../drivers/presentation/screens/admin_drivers_screen.dart';
 import '../../../offers/presentation/screens/admin_offers_screen.dart';
 import '../../../products/presentation/screens/admin_products_screen.dart';
+import '../../../payments/presentation/screens/admin_payment_methods_screen.dart';
 import '../../../settings/presentation/screens/admin_settings_screen.dart';
 import '../../../supports/presentation/screens/admin_support_screen.dart';
 
@@ -121,6 +122,12 @@ class AdminOrdersScreen extends StatelessWidget {
             label: 'المندوبين',
             note: 'إضافة وتعديل وحذف المندوبين',
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => AdminDriversScreen(drivers: drivers))),
+          ),
+          _MenuTile(
+            icon: Icons.payments_outlined,
+            label: 'طرق الدفع',
+            note: 'حسابات سعودية ويمنية وسعر الصرف',
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => const AdminPaymentMethodsScreen())),
           ),
           _MenuTile(
             icon: Icons.account_balance_wallet_outlined,

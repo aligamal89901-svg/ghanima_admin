@@ -21,16 +21,24 @@ class SupabaseService {
     return List<Map<String, dynamic>>.from(response).where((r) => BranchFilter.matches((r['branch_id'] as num?)?.toInt() ?? 1)).toList();
   }
   static Future<void> insertOffer(Map<String, dynamic> offer) async {
-    final data = Map<String, dynamic>.from(offer)..remove('id');
+    // offers.id عمود نصّي بلا قيمة افتراضية في قاعدة البيانات، فلازم نرسل معرّفاً
+    // مع كل صف. سابقاً كان المعرّف يُحذف قبل الإرسال فيفشل الحفظ بـ
+    // null value in column "id".
+    final data = Map<String, dynamic>.from(offer);
+    final sentId = (data['id']?.toString().trim() ?? '');
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final baseId = sentId.isNotEmpty ? sentId : 'offer_$stamp';
     if ((data['branch_id'] as num?)?.toInt() == 0) {
       // Both branches: one row per branch (DB allows 1/2 only and
       // the client queries eq branch_id), so it shows in both stores.
+      // Each row needs its own id because id is the primary key.
       await client.from('offers').insert([
-        {...data, 'branch_id': 1},
-        {...data, 'branch_id': 2},
+        {...data, 'id': baseId, 'branch_id': 1},
+        {...data, 'id': 'offer_${stamp + 1}', 'branch_id': 2},
       ]);
       return;
     }
+    data['id'] = baseId;
     data['branch_id'] = (data['branch_id'] as num?)?.toInt() == 2 ? 2 : 1;
     await client.from('offers').insert(data);
   }

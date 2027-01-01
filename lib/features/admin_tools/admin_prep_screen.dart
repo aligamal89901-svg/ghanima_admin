@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/app_constants.dart';
 import '../../core/theme/app_theme.dart';
 import 'admin_ui.dart';
+import '../../core/widgets/receipt_tile.dart';
 
 class AdminPrepScreen extends StatefulWidget {
   const AdminPrepScreen({super.key});
@@ -208,6 +209,14 @@ class _AdminPrepScreenState extends State<AdminPrepScreen> {
                             ],
                           ),
                         ),
+                        if ((o['receipt_url']?.toString().trim().isNotEmpty ?? false)) ...[
+                          const SizedBox(height: 10),
+                          ReceiptTile(
+                            url: o['receipt_url'].toString(),
+                            name: o['receipt_name']?.toString(),
+                            currency: o['payment_currency']?.toString(),
+                          ),
+                        ],
                         if (open) ...[
                           const SizedBox(height: 12),
                           for (final x in rows)

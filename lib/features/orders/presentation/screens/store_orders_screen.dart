@@ -10,6 +10,7 @@ import '../../../../core/controllers/settings_controller.dart';
 import '../../../../core/models/order_model.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../admin_tools/admin_ui.dart';
+import '../../../../core/widgets/receipt_tile.dart';
 
 class StoreOrdersScreen extends StatefulWidget {
   final ProductsController products;
@@ -320,6 +321,10 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
               ),
             ],
           ),
+          if (order.receiptUrl != null && order.receiptUrl!.trim().isNotEmpty) ...[
+            const SizedBox(height: 10),
+            ReceiptTile(url: order.receiptUrl!, name: order.receiptName, currency: order.paymentCurrency),
+          ],
           if (canPrep) ...[
             const SizedBox(height: 10),
             AdminUi.ghostButton(
