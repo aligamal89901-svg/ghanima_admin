@@ -13,7 +13,7 @@ class ProductsController extends ChangeNotifier {
 
   Future<void> load({bool force = false}) async {
     final now = DateTime.now();
-    if (!force && _loaded && _items.isNotEmpty && _lastLoad != null && now.difference(_lastLoad!) < const Duration(minutes: 5)) { if (now.difference(_lastLoad!) > const Duration(seconds: 45) && !_refreshing) { _refreshing = true; load(force: true).whenComplete(() => _refreshing = false); } return; }
+    if (!force && _loaded && _items.isNotEmpty && _lastLoad != null && now.difference(_lastLoad!) < const Duration(minutes: 30)) { return; }
     _lastLoad = now;
     try {
       final rows = await SupabaseService.fetchProducts();
@@ -38,6 +38,8 @@ class ProductsController extends ChangeNotifier {
     }
   }
 
+  Future<void> searchProducts(String query) async { try { final rows = await SupabaseService.fetchProductsPage(search: query, offset: 0, limit: 200); _items..clear()..addAll(rows.map(Product.fromJson)); _loaded = true; _lastLoad = DateTime.now(); notifyListeners(); } catch (e) { debugPrint('Search products error: $e'); } }
+  Future<void> loadMoreProducts() async { try { final rows = await SupabaseService.fetchProductsPage(offset: _items.length, limit: 200); final known = _items.map((p) => p.id).toSet(); _items.addAll(rows.map(Product.fromJson).where((p) => !known.contains(p.id))); notifyListeners(); } catch (e) { debugPrint('Load more products error: $e'); } }
   Future<void> setHidden(Product product, bool hidden) => update(product.copyWith(isHidden: hidden)); Future<void> setOutOfStock(Product product, bool out) => update(product.copyWith(isOutOfStock: out)); Future<void> add(Product product) async {
     try {
       await SupabaseService.insertProduct(product.toJson());

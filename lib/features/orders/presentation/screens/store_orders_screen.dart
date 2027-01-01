@@ -44,8 +44,7 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
   void initState() {
     super.initState();
     widget.orders.refresh();
-    _poll = Timer.periodic(
-      const Duration(seconds: 4),
+    _poll = Timer.periodic(const Duration(seconds: 20),
       (_) => widget.orders.refresh(),
     );
   }

@@ -48,7 +48,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
   void initState() {
     super.initState();
     _load();
-    _poll = Timer.periodic(const Duration(seconds: 2), (_) => _load());
+    _poll = Timer.periodic(const Duration(seconds: 10), (_) => _load());
   }
 
   @override

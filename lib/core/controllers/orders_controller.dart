@@ -10,6 +10,8 @@ class OrdersController extends ChangeNotifier {
   final Map<String, Driver> _driversMap = {};
   bool _loaded = false;
   bool _refreshing = false;
+  DateTime? _driversAt;
+  final Map<String, Map<String, dynamic>> _productCache = {};
 
   List<OrderModel> get items => List.unmodifiable(_items);
 
@@ -32,14 +34,8 @@ class OrdersController extends ChangeNotifier {
 
   Future<void> _rebuild() async {
     try {
-      final driversData = await SupabaseService.fetchDrivers().timeout(
-        const Duration(seconds: 20),
-      );
       final driversMap = <String, Driver>{};
-      for (final d in driversData) {
-        final driver = Driver.fromJson(d);
-        driversMap[driver.id] = driver;
-      }
+  if (_driversMap.isNotEmpty && _driversAt != null && DateTime.now().difference(_driversAt!) < const Duration(minutes: 10)) { driversMap.addAll(_driversMap); } else { final driversData = await SupabaseService.fetchDrivers().timeout(const Duration(seconds: 20)); for (final d in driversData) { final driver = Driver.fromJson(d); driversMap[driver.id] = driver; } _driversAt = DateTime.now(); }
 
       final ordersData = await SupabaseService.fetchOrders().timeout(
         const Duration(seconds: 20),
@@ -47,10 +43,10 @@ class OrdersController extends ChangeNotifier {
       final itemsData = await SupabaseService.fetchOrderItems().timeout(
         const Duration(seconds: 20),
       );
-      final productsData = await SupabaseService.fetchProducts().timeout(
-        const Duration(seconds: 20),
-      );
-      final productsMap = {for (final p in productsData) p['id'] as String: p};
+      final neededIds = <String>{for (final i in itemsData) i['product_id'] as String};
+  final missingIds = neededIds.where((id) => !_productCache.containsKey(id)).toList();
+  if (missingIds.isNotEmpty) { final fetched = await SupabaseService.fetchProductsByIds(missingIds).timeout(const Duration(seconds: 20)); for (final p in fetched) { _productCache[p['id'] as String] = p; } }
+  final productsMap = _productCache;
 
       final itemsByOrder = <String, List<Map<String, dynamic>>>{};
       for (final item in itemsData) {

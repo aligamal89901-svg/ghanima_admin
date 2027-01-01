@@ -17,7 +17,7 @@ class SupabaseService {
 
   // ===== Offers =====
   static Future<List<Map<String, dynamic>>> fetchOffers() async {
-    final response = await client.from('offers').select().order('created_at', ascending: false);
+    final response = await client.from('offers').select('id,title,subtitle,badge,discount_percent,category_id,color_start,color_end,end_at,card_type,branch_id,image_url,created_at').order('created_at', ascending: false);
     return List<Map<String, dynamic>>.from(response).where((r) => BranchFilter.matches((r['branch_id'] as num?)?.toInt() ?? 1)).toList();
   }
   static Future<void> insertOffer(Map<String, dynamic> offer) async {
@@ -59,7 +59,19 @@ class SupabaseService {
 
   // ===== Products =====
   static Future<List<Map<String, dynamic>>> fetchProducts() async {
-    final all = <Map<String, dynamic>>[]; for (var from = 0; ; from += 1000) { final page = await client.from('products').select('id,name,description,price,unit,category_id,branch_id,image_url,is_hidden,is_out_of_stock,created_at').order('id', ascending: true).range(from, from + 999).timeout(const Duration(seconds: 30)); final rows = List<Map<String, dynamic>>.from(page); all.addAll(rows); if (rows.length < 500) break; } final byId = <String, Map<String, dynamic>>{}; for (final r in all) { byId['${r['id']}'] = r; } final list = byId.values.toList(); list.sort((a, b) => '${a['name'] ?? ''}'.compareTo('${b['name'] ?? ''}')); return list;
+    final all = <Map<String, dynamic>>[]; for (var from = 0; ; from += 1000) { final page = await client.from('products').select('id,name,price,unit,category_id,branch_id,image_url,is_hidden,is_out_of_stock').order('id', ascending: true).range(from, from + 999).timeout(const Duration(seconds: 30)); final rows = List<Map<String, dynamic>>.from(page); all.addAll(rows); if (rows.length < 500) break; } final byId = <String, Map<String, dynamic>>{}; for (final r in all) { byId['${r['id']}'] = r; } final list = byId.values.toList(); list.sort((a, b) => '${a['name'] ?? ''}'.compareTo('${b['name'] ?? ''}')); return list;
+  }
+  static Future<List<Map<String, dynamic>>> fetchProductsPage({String search = '', int offset = 0, int limit = 200}) async {
+    var q = client.from('products').select('id,name,price,unit,category_id,branch_id,image_url,is_hidden,is_out_of_stock');
+    final term = search.trim();
+    if (term.isNotEmpty) q = q.ilike('name', '%$term%');
+    final page = await q.order('name', ascending: true).range(offset, offset + limit - 1);
+    return List<Map<String, dynamic>>.from(page);
+  }
+  static Future<List<Map<String, dynamic>>> fetchProductsByIds(List<String> ids) async {
+    if (ids.isEmpty) return [];
+    final page = await client.from('products').select('id,name,price,unit,category_id,branch_id,image_url,is_hidden,is_out_of_stock').inFilter('id', ids);
+    return List<Map<String, dynamic>>.from(page);
   }
   static Future<void> insertProduct(Map<String, dynamic> product) async {
      final rows = await client.from('products').insert(product).select('id,image_url,is_hidden'); if (rows.isEmpty) throw StateError('لم يتم تأكيد حفظ المنتج في قاعدة البيانات'); if ((product['image_url']?.toString().trim().isNotEmpty ?? false) && (rows.first['image_url']?.toString().trim().isEmpty ?? true)) throw StateError('لم تُحفظ صورة المنتج في قاعدة البيانات'); }
@@ -76,11 +88,11 @@ class SupabaseService {
 
   // ===== Orders =====
   static Future<List<Map<String, dynamic>>> fetchOrders() async {
-    final response = await client.from('orders').select().order('created_at', ascending: false);
+    final response = await client.from('orders').select('id,branch_id,customer_name,customer_phone,pickup_label,note,total,status,created_at,latitude,longitude,custom_address,driver_id,payment_method_id,payment_currency,receipt_url,receipt_name,payment_status,customer_device_id').order('created_at', ascending: false).limit(200);
     return List<Map<String, dynamic>>.from(response).where((r) => BranchFilter.matches((r['branch_id'] as num?)?.toInt() ?? 1)).toList();
   }
   static Future<List<Map<String, dynamic>>> fetchOrderItems() async {
-    final response = await client.from('order_items').select();
+    final response = await client.from('order_items').select('id,order_id,product_id,product_name,product_price,quantity').limit(2000);
     return List<Map<String, dynamic>>.from(response);
   }
   static Future<Map<String, dynamic>?> fetchOrderById(String id) async {

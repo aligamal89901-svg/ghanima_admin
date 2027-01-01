@@ -36,7 +36,7 @@ class _AdminSupportChatScreenState extends State<AdminSupportChatScreen> {
     super.initState();
     _open = widget.ticket['status'] == 'open';
     _load();
-    _poll = Timer.periodic(const Duration(seconds: 4), (_) => _load());
+    _poll = Timer.periodic(const Duration(seconds: 15), (_) => _load());
     _channel = SupabaseService.client
         .channel('admin_support_${widget.ticket['id']}')
         .onPostgresChanges(

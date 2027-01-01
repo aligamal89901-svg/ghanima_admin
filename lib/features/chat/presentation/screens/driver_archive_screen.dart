@@ -46,7 +46,7 @@ class _DriverArchiveScreenState extends State<DriverArchiveScreen> {
   void initState() {
     super.initState();
     _load();
-    _poll = Timer.periodic(const Duration(seconds: 4), (_) => _load());
+    _poll = Timer.periodic(const Duration(seconds: 15), (_) => _load());
   }
 
   @override

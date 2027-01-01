@@ -21,7 +21,7 @@ class _AdminSupportScreenState extends State<AdminSupportScreen> {
   void initState() {
     super.initState();
     _load();
-    _poll = Timer.periodic(const Duration(seconds: 5), (_) => _load());
+    _poll = Timer.periodic(const Duration(seconds: 15), (_) => _load());
   }
 
   @override
