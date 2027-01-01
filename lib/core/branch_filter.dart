@@ -28,7 +28,7 @@ class BranchFilter {
   ];
   static BranchInfo get selected => branches.firstWhere((b) => b.id == selectedId, orElse: () => branches.first);
   static String nameFor(int id) {
-    if (id == 0) return 'الفرعان معاً';
+    if (id == 0) return 'فرع غير محدد';
     return branches.firstWhere((b) => b.id == id, orElse: () => BranchInfo(id, 'فرع $id')).name;
   }
   static Future<void> load() async {
