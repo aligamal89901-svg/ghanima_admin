@@ -1,0 +1,127 @@
+name: egress-fix
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Migrate base64 images and patch admin
+        run: |
+          pip install -q Pillow
+          python3 - <<'PY'
+          import base64, io, json, re, urllib.request, urllib.parse
+          from PIL import Image
+          BASE='https://vulfjjlptgzbqiuxwpij.supabase.co'
+          KEY='sb_publishable_C4RQAuxR_D2KsNTHo6vaJQ_Jlyqf_fM'
+          def req(method,url,data=None,ctype='application/json',extra=None):
+              h={'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':ctype}
+              if extra: h.update(extra)
+              r=urllib.request.Request(url,data=data,headers=h,method=method)
+              with urllib.request.urlopen(r) as resp:
+                  body=resp.read()
+                  return resp.status, body
+          st,body=req('GET',BASE+'/rest/v1/products?select=id,image_url&image_url=not.is.null')
+          rows=json.loads(body)
+          migrated=0
+          for row in rows:
+              v=row.get('image_url') or ''
+              if len(v)<=1000: continue
+              raw=base64.b64decode(v)
+              im=Image.open(io.BytesIO(raw)).convert('RGB')
+              im.thumbnail((600,600))
+              out=io.BytesIO(); im.save(out,'JPEG',quality=70)
+              data=out.getvalue()
+              path='products/'+urllib.parse.quote(str(row['id']),safe='')+'.jpg'
+              req('POST',BASE+'/storage/v1/object/store-images/'+path,data,'image/jpeg',{'x-upsert':'true'})
+              public=BASE+'/storage/v1/object/public/store-images/'+path
+              req('PATCH',BASE+'/rest/v1/products?id=eq.'+urllib.parse.quote(str(row['id']),safe=''),json.dumps({'image_url':public}).encode(),extra={'Prefer':'return=minimal'})
+              migrated+=1
+              print('migrated',row['id'],len(v),'->',len(data),public)
+          print('MIGRATED',migrated)
+          def rep(path,old,new,required=True):
+              s=open(path,encoding='utf-8').read()
+              if old not in s:
+                  if required: raise SystemExit('NOT FOUND in '+path+': '+old[:120])
+                  print('skip',path,old[:60]); return
+              open(path,'w',encoding='utf-8').write(s.replace(old,new,1))
+              print('patched',path)
+          svc='lib/core/services/supabase_service.dart'
+          rep(svc,".from('offers').select().order",".from('offers').select('id,title,subtitle,badge,discount_percent,category_id,color_start,color_end,end_at,card_type,branch_id,image_url,created_at').order")
+          rep(svc,"select('id,name,description,price,unit,category_id,branch_id,image_url,is_hidden,is_out_of_stock,created_at')","select('id,name,price,unit,category_id,branch_id,image_url,is_hidden,is_out_of_stock')")
+          page_methods='''  static Future<List<Map<String, dynamic>>> fetchProductsPage({String search = '', int offset = 0, int limit = 200}) async {
+              var q = client.from('products').select('id,name,price,unit,category_id,branch_id,image_url,is_hidden,is_out_of_stock');
+              final term = search.trim();
+              if (term.isNotEmpty) q = q.ilike('name', '%$term%');
+              final page = await q.order('name', ascending: true).range(offset, offset + limit - 1);
+              return List<Map<String, dynamic>>.from(page);
+            }
+            static Future<List<Map<String, dynamic>>> fetchProductsByIds(List<String> ids) async {
+              if (ids.isEmpty) return [];
+              final page = await client.from('products').select('id,name,price,unit,category_id,branch_id,image_url,is_hidden,is_out_of_stock').inFilter('id', ids);
+              return List<Map<String, dynamic>>.from(page);
+            }
+          '''
+          rep(svc,'  static Future<void> insertProduct',page_methods+'  static Future<void> insertProduct')
+          rep(svc,"client.from('orders').select().order('created_at', ascending: false)","client.from('orders').select('id,branch_id,customer_name,customer_phone,pickup_label,note,total,status,created_at,latitude,longitude,custom_address,driver_id,payment_method_id,payment_currency,receipt_url,receipt_name,payment_status,customer_device_id').order('created_at', ascending: false).limit(200)")
+          rep(svc,"client.from('order_items').select()","client.from('order_items').select('id,order_id,product_id,product_name,product_price,quantity').limit(2000)")
+          oc='lib/core/controllers/orders_controller.dart'
+          rep(oc,'  bool _refreshing = false;','  bool _refreshing = false;\n  DateTime? _driversAt;\n  final Map<String, Map<String, dynamic>> _productCache = {};')
+          old_drivers='''      final driversData = await SupabaseService.fetchDrivers().timeout(
+              const Duration(seconds: 20),
+            );
+            final driversMap = <String, Driver>{};
+            for (final d in driversData) {
+              final driver = Driver.fromJson(d);
+              driversMap[driver.id] = driver;
+            }'''
+          new_drivers='''      final driversMap = <String, Driver>{};
+            if (_driversMap.isNotEmpty && _driversAt != null && DateTime.now().difference(_driversAt!) < const Duration(minutes: 10)) {
+              driversMap.addAll(_driversMap);
+            } else {
+              final driversData = await SupabaseService.fetchDrivers().timeout(const Duration(seconds: 20));
+              for (final d in driversData) { final driver = Driver.fromJson(d); driversMap[driver.id] = driver; }
+              _driversAt = DateTime.now();
+            }'''
+          rep(oc,old_drivers,new_drivers)
+          old_prod='''      final productsData = await SupabaseService.fetchProducts().timeout(
+              const Duration(seconds: 20),
+            );
+            final productsMap = {for (final p in productsData) p['id'] as String: p};'''
+          new_prod='''      final neededIds = <String>{for (final i in itemsData) i['product_id'] as String};
+            final missingIds = neededIds.where((id) => !_productCache.containsKey(id)).toList();
+            if (missingIds.isNotEmpty) {
+              final fetched = await SupabaseService.fetchProductsByIds(missingIds).timeout(const Duration(seconds: 20));
+              for (final p in fetched) { _productCache[p['id'] as String] = p; }
+            }
+            final productsMap = _productCache;'''
+          rep(oc,old_prod,new_prod)
+          pc='lib/core/controllers/products_controller.dart'
+          rep(pc,'const Duration(minutes: 5)) { if (now.difference(_lastLoad!) > const Duration(seconds: 45) && !_refreshing) { _refreshing = true; load(force: true).whenComplete(() => _refreshing = false); } return; }','const Duration(minutes: 30)) { return; }',required=False)
+          search_methods='''  Future<void> searchProducts(String query) async {
+              try { final rows = await SupabaseService.fetchProductsPage(search: query, offset: 0, limit: 200); _items..clear()..addAll(rows.map(Product.fromJson)); _loaded = true; _lastLoad = DateTime.now(); notifyListeners(); } catch (e) { debugPrint('Search products error: $e'); }
+            }
+            Future<void> loadMoreProducts() async {
+              try { final rows = await SupabaseService.fetchProductsPage(offset: _items.length, limit: 200); final known = _items.map((p) => p.id).toSet(); _items.addAll(rows.map(Product.fromJson).where((p) => !known.contains(p.id))); notifyListeners(); } catch (e) { debugPrint('Load more products error: $e'); }
+            }
+          '''
+          rep(pc,'  Future<void> setHidden',search_methods+'  Future<void> setHidden',required=False)
+          polls=[('lib/features/orders/presentation/screens/store_orders_screen.dart',20),('lib/core/controllers/chat_controller.dart',15),('lib/features/chat/presentation/screens/chat_screen.dart',15),('lib/features/supports/presentation/screens/admin_support_screen.dart',15),('lib/features/supports/presentation/screens/admin_support_chat_screen.dart',15),('lib/features/chat/presentation/screens/driver_home_screen.dart',10),('lib/features/chat/presentation/screens/driver_archive_screen.dart',15)]
+          for path,secs in polls:
+              try:
+                  s=open(path,encoding='utf-8').read()
+                  s2,n=re.subn(r'Timer\.periodic\(\s*const Duration\(seconds: \d+\)','Timer.periodic(const Duration(seconds: '+str(secs)+')',s,count=1)
+                  if n: open(path,'w',encoding='utf-8').write(s2); print('poll',path,secs)
+              except FileNotFoundError:
+                  print('missing poll file',path)
+          PY
+      - name: Commit patches
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A
+          git diff --cached --stat
+          git commit -m "fix egress: stop orders product refetch, migrate base64 images, lighten queries" || echo "no changes"
+          git push
