@@ -17,7 +17,7 @@ class BranchInfo {
   );
 }
 class BranchFilter {
-  static int? filterId;
+  static int? filterId = 1;
   static int formBranchId = 1;
   static bool formTouched = false;
   static int settingsId = 1;
@@ -41,10 +41,13 @@ class BranchFilter {
       final list = (rows as List).map((e) => BranchInfo.fromMap(Map<String, dynamic>.from(e as Map))).where((b) => b.name.isNotEmpty).toList();
       if (list.isNotEmpty) branches = list;
       if (!branches.any((b) => b.id == settingsId)) settingsId = branches.first.id;
+      filterId = settingsId;
     } catch (_) {}
   }
   static Future<void> select(int id) async {
     settingsId = id;
+    filterId = id;
+    formBranchId = id;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt('admin_branch_id', id);
@@ -67,10 +70,9 @@ class _BranchFilterBarState extends State<BranchFilterBar> {
   Widget build(BuildContext context) {
     return Directionality(textDirection: TextDirection.rtl, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: Row(children: [
       const Icon(Icons.storefront), const SizedBox(width: 8), const Text('الفرع: '),
-      DropdownButton<int?>(value: widget.showAll ? BranchFilter.filterId : BranchFilter.settingsId, items: [
-        if (widget.showAll) const DropdownMenuItem<int?>(value: null, child: Text('الكل (مجمعة)')),
-        ...BranchFilter.branches.map((b) => DropdownMenuItem<int?>(value: b.id, child: Text(b.name))),
-      ], onChanged: (v) { setState(() => BranchFilter.filterId = v); if (v != null) BranchFilter.select(v); widget.onChanged(); }),
+      DropdownButton<int>(value: BranchFilter.settingsId, items: [
+        ...BranchFilter.branches.map((b) => DropdownMenuItem<int>(value: b.id, child: Text(b.name))),
+      ], onChanged: (v) { if (v == null) return; setState(() => BranchFilter.filterId = v); BranchFilter.select(v); widget.onChanged(); }),
     ])));
   }
 }
@@ -82,7 +84,6 @@ class BranchChoiceField extends StatelessWidget {
   Widget build(BuildContext context) {
     return Directionality(textDirection: TextDirection.rtl, child: DropdownButtonFormField<int>(value: value, decoration: const InputDecoration(labelText: 'الفرع'), items: [
       ...BranchFilter.branches.map((b) => DropdownMenuItem<int>(value: b.id, child: Text(b.name))),
-      const DropdownMenuItem<int>(value: 0, child: Text('الفرعان معاً')),
     ], onChanged: (v) { if (v != null) onChanged(v); }));
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/app_constants.dart';
+import '../../../../core/branch_filter.dart';
 import '../../../../core/controllers/drivers_controller.dart';
 import '../../../../core/controllers/offers_controller.dart';
 import '../../../../core/controllers/orders_controller.dart';
@@ -34,11 +35,26 @@ class AdminLoginScreen extends StatefulWidget {
 class _AdminLoginScreenState extends State<AdminLoginScreen> {
   final TextEditingController _pinController = TextEditingController();
   bool _error = false;
+  int? _pickedBranch;
+  bool _branchesReady = false;
 
   @override
   void initState() {
     super.initState();
     AdminBridge.dockVisible.value = true;
+    BranchFilter.load().then((_) {
+      if (mounted) setState(() => _branchesReady = true);
+    });
+  }
+
+  Future<void> _pickBranch(int id) async {
+    await BranchFilter.select(id);
+    if (!mounted) return;
+    setState(() {
+      _pickedBranch = id;
+      _error = false;
+      _pinController.clear();
+    });
   }
 
   @override
@@ -96,13 +112,30 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_pickedBranch == null) return _buildBranchPicker();
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'المحل: ${BranchFilter.nameFor(_pickedBranch!)}',
+                    style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: () => setState(() => _pickedBranch = null),
+                  icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                  label: const Text('تغيير المحل', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12.5)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
             Center(child: Center(child: ClipRRect(
               borderRadius: BorderRadius.circular(36),
               child: ClipRRect(borderRadius: BorderRadius.circular(36), child: Image.asset(
@@ -197,6 +230,84 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
             ),
             const SizedBox(height: 80),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// أول خطوة: اختيار المحل. بعده فقط يُطلب رمز الدخول، وكل شاشة تفتح على محل واحد.
+  Widget _buildBranchPicker() {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Spacer(),
+              const Icon(Icons.storefront_rounded, size: 46, color: AppColors.primary),
+              const SizedBox(height: 14),
+              const Text(
+                'اختر المحل',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'كل محل له طلباته وإعداداته وعروضه، والمنتجات مشتركة بين المحلين.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12.5, height: 1.6, color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 24),
+              if (!_branchesReady)
+                const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
+              else
+                for (final b in BranchFilter.branches)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: GestureDetector(
+                      onTap: () => _pickBranch(b.id),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: AppColors.divider),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 52,
+                              height: 52,
+                              decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: AppColors.divider)),
+                              clipBehavior: Clip.antiAlias,
+                              child: b.logoUrl.isEmpty
+                                  ? const Icon(Icons.store, color: AppColors.textSecondary)
+                                  : Image.network(b.logoUrl, fit: BoxFit.cover, errorBuilder: (_, _, _) => const Icon(Icons.store, color: AppColors.textSecondary)),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(b.name, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+                                  if (b.address.isNotEmpty) ...[
+                                    const SizedBox(height: 3),
+                                    Text(b.address, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11.5, color: AppColors.textSecondary)),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppColors.textSecondary),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              const Spacer(),
+            ],
+          ),
         ),
       ),
     );
