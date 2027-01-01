@@ -298,6 +298,9 @@ class _PickupCodeDialogState extends State<_PickupCodeDialog> {
                     ),
                   ),
                   const SizedBox(height: 14),
+                ] else ...[
+                  Text('لم يُحدَّد رمز لهذا المحل بعد. اكتب رمزاً واحفظه، وسيُطلب من موظفي الاستلام عند فتح طلبات المتجر.', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.secondary)),
+                  const SizedBox(height: 14),
                 ],
                 TextField(
                   controller: _controller,

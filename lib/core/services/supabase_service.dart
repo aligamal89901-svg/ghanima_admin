@@ -142,14 +142,24 @@ class SupabaseService {
     await client.from('drivers').update({'password': password}).eq('id', id);
   }
 
-  // ===== Store pickup security =====
+  // ===== Store pickup security (رمز الاستلام لكل محل لحاله) =====
   static Future<String?> fetchStorePickupCode() async {
-    final response = await client.from('store_security').select().eq('id', 'main').maybeSingle();
-    if (response == null) return null;
-    return response['pickup_code'] as String?;
+    final rows = await client.from('store_security').select().eq('branch_id', BranchFilter.selectedId).limit(1);
+    final list = List<Map<String, dynamic>>.from(rows as List);
+    if (list.isNotEmpty) return list.first['pickup_code'] as String?;
+    // توافق: الصف القديم «main» هو رمز غنيمة قبل الفصل.
+    if (BranchFilter.selectedId == 1) {
+      final legacy = await client.from('store_security').select().eq('id', 'main').maybeSingle();
+      return legacy == null ? null : legacy['pickup_code'] as String?;
+    }
+    return null;
   }
   static Future<void> saveStorePickupCode(String code) async {
-    await client.from('store_security').upsert({'id': 'main', 'pickup_code': code});
+    if (BranchFilter.selectedId == 1) {
+      await client.from('store_security').upsert({'id': 'main', 'pickup_code': code, 'branch_id': 1});
+    } else {
+      await client.from('store_security').upsert({'id': 'branch_${BranchFilter.selectedId}', 'pickup_code': code, 'branch_id': BranchFilter.selectedId});
+    }
   }
 
   // ===== Deliveries =====
