@@ -76,13 +76,12 @@ class AdminOrdersScreen extends StatelessWidget {
         elevation: 0,
         title: const Text('لوحة الإدارة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
         actions: [
-          IconButton(icon: const Icon(Icons.logout, color: AppColors.textSecondary), tooltip: 'خروج', onPressed: () => _logout(context)),
+          IconButton(icon: const Icon(Icons.arrow_back, color: AppColors.textSecondary), tooltip: 'رجوع لاختيار المحل', onPressed: () => _logout(context)),
         ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
- BranchFilterBar(onChanged: () { _reloadAll(); }),
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(

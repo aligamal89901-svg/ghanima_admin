@@ -126,7 +126,6 @@ class _AdminOffersScreenState extends State<AdminOffersScreen> {
           return Column(
             children: [
  StatefulBuilder(builder: (ctx, setLocal) => BranchChoiceField(value: BranchFilter.formBranchId, onChanged: (v) { BranchFilter.formBranchId = v; BranchFilter.formTouched = true; setLocal(() {}); })),
- BranchFilterBar(onChanged: () { widget.offers.load(); }),
               if (err != null)
                 Container(
                   width: double.infinity,

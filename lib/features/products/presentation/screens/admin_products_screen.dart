@@ -163,7 +163,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> { final _sear
             itemCount: items.isEmpty ? 2 : items.length + 1,
             separatorBuilder: (context, index) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
-              if (index == 0) return BranchFilterBar(onChanged: () { widget.products.load(); });
+              if (index == 0) return const SizedBox.shrink();
           if (items.isEmpty) {
             if (!widget.products.isLoaded) return Padding(padding: const EdgeInsets.all(32), child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.5)), const SizedBox(height: 14), Text('جارٍ تحميل المنتجات…', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textSecondary))])));
             if (widget.products.loadError != null) return Padding(padding: const EdgeInsets.all(24), child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.cloud_off_rounded, size: 40, color: Color(0xFFD32F2F)), const SizedBox(height: 12), Text(widget.products.loadError!, textAlign: TextAlign.center, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12)), const SizedBox(height: 14), OutlinedButton.icon(onPressed: () => widget.products.load(force: true), icon: const Icon(Icons.refresh, size: 18), label: const Text('إعادة المحاولة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontWeight: FontWeight.w700)))])));

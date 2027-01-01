@@ -89,7 +89,6 @@ class AdminDriversScreen extends StatelessWidget {
                 child: Row(
                   children: [
  StatefulBuilder(builder: (ctx, setLocal) => BranchChoiceField(value: BranchFilter.formBranchId, onChanged: (v) { BranchFilter.formBranchId = v; BranchFilter.formTouched = true; setLocal(() {}); })),
- BranchFilterBar(onChanged: () { drivers.load(); }),
                     Container(
                       width: 56,
                       height: 56,

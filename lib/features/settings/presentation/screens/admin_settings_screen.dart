@@ -215,7 +215,6 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
- BranchFilterBar(showAll: false, onChanged: _loadForBranch),
           const SizedBox(height: 12),
           const Text('بيانات المتجر', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textSecondary)),
           const SizedBox(height: 8),
