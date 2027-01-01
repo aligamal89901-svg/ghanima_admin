@@ -113,6 +113,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
   @override
   Widget build(BuildContext context) {
     if (_pickedBranch == null) return _buildBranchPicker();
+    final branch = BranchFilter.selected;
     final primary = branchColor(_pickedBranch!);
     final primaryDark = branchColorDark(_pickedBranch!);
     return Scaffold(
@@ -144,13 +145,20 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                 child: SizedBox(
                   width: 420,
                   height: 300,
-                  child: Image.asset(
-                    BranchFilter.settingsId == 2
-                        ? 'assets/images/store_logo.png'
-                        : 'assets/images/store_logo.png',
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                  ),
+                  child: branch.logoUrl.isEmpty
+                      ? Image.asset(
+                          'assets/images/store_logo.png',
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        )
+                      : Image.network(
+                          branch.logoUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Image.asset(
+                            'assets/images/store_logo.png',
+                            fit: BoxFit.cover,
+                          ),
+                        ),
                 ),
               ),
             ),
