@@ -105,8 +105,8 @@ class _AdminAppState extends State<AdminApp> {
 
   Future<void> _load() async {
     try {
+      // المنتجات تُحمّل صفحة بصفحة عند فتح شاشتها، لا كلها مع الإقلاع.
       if (mounted) setState(() => _ready = true); await Future.wait([
-        widget.products.load(),
         widget.orders.load(),
         widget.settings.load(),
         widget.offers.load(),
@@ -124,12 +124,11 @@ class _AdminAppState extends State<AdminApp> {
   void _startRetry() {
     _retry?.cancel();
     _retry = Timer.periodic(const Duration(seconds: 8), (_) async {
-      final allDone = widget.products.isLoaded && widget.offers.isLoaded && widget.settings.isLoaded;
+      final allDone = widget.offers.isLoaded && widget.settings.isLoaded;
       if (allDone) {
         _retry?.cancel();
         return;
       }
-      if (!widget.products.isLoaded) await widget.products.load();
       if (!widget.offers.isLoaded) await widget.offers.load();
       if (!widget.settings.isLoaded) await widget.settings.load();
     });

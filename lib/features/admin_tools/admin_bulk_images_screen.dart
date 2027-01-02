@@ -37,6 +37,13 @@ class _AdminBulkImagesScreenState extends State<AdminBulkImagesScreen> {
   String? _progress;
   String? _result;
 
+  @override
+  void initState() {
+    super.initState();
+    // منتقي المنتجات يحتاج القائمة كاملة، لا صفحة واحدة.
+    if (!widget.products.isLoaded || widget.products.paged) widget.products.load(force: true);
+  }
+
   Future<void> _pick() async {
     setState(() {
       _picking = true;

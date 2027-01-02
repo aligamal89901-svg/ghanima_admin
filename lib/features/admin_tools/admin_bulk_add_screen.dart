@@ -35,6 +35,8 @@ class _AdminBulkAddScreenState extends State<AdminBulkAddScreen> {
   void initState() {
     super.initState();
     _loadCats();
+    // الإضافة الجماعية تحتاج كل الأسماء الموجودة، فنُحمّل القائمة كاملة هنا.
+    if (!widget.products.isLoaded || widget.products.paged) widget.products.load(force: true);
   }
 
   @override

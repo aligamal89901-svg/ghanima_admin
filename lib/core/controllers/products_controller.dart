@@ -11,10 +11,53 @@ class ProductsController extends ChangeNotifier {
   List<Product> get items => List.unmodifiable(_items);
   bool get isLoaded => _loaded;
 
+  // ===== الترقيم: نقرأ صفحة بصفحة بدل تحميل ٤٠٠٠ منتج دفعة واحدة =====
+  static const int pageSize = 60;
+  bool _paged = false; bool _more = true; String _pagedQuery = ''; bool? _pagedWithImage;
+  bool get paged => _paged;
+  bool get hasMore => _more;
+  int visibleCount = 0; int hiddenCount = 0;
+
+  Future<void> startPaged({String search = '', bool? withImage}) async {
+    _paged = true; _pagedQuery = search; _pagedWithImage = withImage; _more = true;
+    _loaded = false; loadError = null;
+    notifyListeners();
+    try {
+      final rows = await SupabaseService.fetchProductsPage(search: search, offset: 0, limit: pageSize, withImage: withImage);
+      _items..clear()..addAll(rows.map(Product.fromJson));
+      _more = rows.length >= pageSize;
+      _loaded = true; _lastLoad = DateTime.now();
+      final counts = await SupabaseService.countProductsByImage(search: search);
+      visibleCount = counts[0]; hiddenCount = counts[1];
+    } catch (e) {
+      loadError = 'فشل جلب المنتجات: $e';
+      debugPrint('Start paged products error: $e');
+    }
+    notifyListeners();
+  }
+
+  Future<void> nextPage() async {
+    if (!_paged || !_more || _refreshing) return;
+    _refreshing = true;
+    try {
+      final rows = await SupabaseService.fetchProductsPage(search: _pagedQuery, offset: _items.length, limit: pageSize, withImage: _pagedWithImage);
+      final known = _items.map((p) => p.id).toSet();
+      _items.addAll(rows.map(Product.fromJson).where((p) => !known.contains(p.id)));
+      _more = rows.length >= pageSize;
+    } catch (e) {
+      debugPrint('Next products page error: $e');
+    }
+    _refreshing = false;
+    notifyListeners();
+  }
+
+  Future<void> refreshPaged() => startPaged(search: _pagedQuery, withImage: _pagedWithImage);
+
   Future<void> load({bool force = false}) async {
     final now = DateTime.now();
     if (!force && _loaded && _items.isNotEmpty && _lastLoad != null && now.difference(_lastLoad!) < const Duration(minutes: 30)) { return; }
     _lastLoad = now;
+    _paged = false;
     try {
       final rows = await SupabaseService.fetchProducts();
       _items.clear();
