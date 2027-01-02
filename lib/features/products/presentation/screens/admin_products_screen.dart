@@ -454,9 +454,19 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     final id = widget.product?.id ?? widget.products.nextId();
     final stamp = DateTime.now().millisecondsSinceEpoch;
     var i = 0;
+    var failedRemoval = 0;
     for (final f in files) {
       try {
-        final bytes = await f.readAsBytes();
+        var bytes = await f.readAsBytes();
+        // كل صورة إضافية تُزال خلفيتها مثل صورة الغلاف تماماً، وتُحفظ على أبيض.
+        if (BackgroundRemover.isSupported) {
+          final cleaned = await BackgroundRemover.removeToWhite(bytes: bytes, filePath: f.path);
+          if (cleaned != null) {
+            bytes = cleaned;
+          } else {
+            failedRemoval++;
+          }
+        }
         final url = await MediaHost.uploadImage(bytes, 'products/${id}_${stamp}_${i++}');
         if (mounted) setState(() => _extraImages.add(url));
       } catch (_) {
@@ -466,6 +476,12 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       }
     }
     if (mounted) setState(() => _uploadingMedia = false);
+    if (mounted && failedRemoval > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('$failedRemoval صورة تعذّرت إزالة خلفيتها ورفعت كما هي'),
+        duration: const Duration(seconds: 6),
+      ));
+    }
   }
 
   Future<void> _pickVideo() async {
@@ -502,7 +518,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           ),
         ]),
         if (_extraImages.isEmpty)
-          Text('الصورة أعلاه هي الغلاف. أضف هنا بقية صور المنتج.', style: hint)
+          Text(BackgroundRemover.isSupported
+              ? 'الصورة أعلاه هي الغلاف. أضف هنا بقية صور المنتج — تُزال خلفية كل صورة تلقائياً وتُحفظ على أبيض.'
+              : 'الصورة أعلاه هي الغلاف. أضف هنا بقية صور المنتج.', style: hint)
         else
           SizedBox(
             height: 86,
