@@ -67,10 +67,10 @@ class SupabaseService {
 
   // ===== Products =====
   static Future<List<Map<String, dynamic>>> fetchProducts() async {
-    final all = <Map<String, dynamic>>[]; for (var from = 0; ; from += 1000) { final page = await client.from('products').select('id,name,price,unit,category_id,branch_id,image_url,is_hidden,is_out_of_stock').order('id', ascending: true).range(from, from + 999).timeout(const Duration(seconds: 30)); final rows = List<Map<String, dynamic>>.from(page); all.addAll(rows); if (rows.length < 500) break; } final byId = <String, Map<String, dynamic>>{}; for (final r in all) { byId['${r['id']}'] = r; } final list = byId.values.toList(); list.sort((a, b) => '${a['name'] ?? ''}'.compareTo('${b['name'] ?? ''}')); return list;
+    final all = <Map<String, dynamic>>[]; for (var from = 0; ; from += 1000) { final page = await client.from('products').select('id,name,price,unit,category_id,branch_id,image_url,is_hidden,is_out_of_stock,description').order('id', ascending: true).range(from, from + 999).timeout(const Duration(seconds: 30)); final rows = List<Map<String, dynamic>>.from(page); all.addAll(rows); if (rows.length < 500) break; } final byId = <String, Map<String, dynamic>>{}; for (final r in all) { byId['${r['id']}'] = r; } final list = byId.values.toList(); list.sort((a, b) => '${a['name'] ?? ''}'.compareTo('${b['name'] ?? ''}')); return list;
   }
   static Future<List<Map<String, dynamic>>> fetchProductsPage({String search = '', int offset = 0, int limit = 200, bool? withImage}) async {
-    var q = client.from('products').select('id,name,price,unit,category_id,branch_id,image_url,is_hidden,is_out_of_stock');
+    var q = client.from('products').select('id,name,price,unit,category_id,branch_id,image_url,is_hidden,is_out_of_stock,description');
     final term = search.trim();
     if (term.isNotEmpty) q = q.ilike('name', '%$term%');
     if (withImage == true) {
@@ -99,7 +99,7 @@ class SupabaseService {
   }
   static Future<List<Map<String, dynamic>>> fetchProductsByIds(List<String> ids) async {
     if (ids.isEmpty) return [];
-    final page = await client.from('products').select('id,name,price,unit,category_id,branch_id,image_url,is_hidden,is_out_of_stock').inFilter('id', ids);
+    final page = await client.from('products').select('id,name,price,unit,category_id,branch_id,image_url,is_hidden,is_out_of_stock,description').inFilter('id', ids);
     return List<Map<String, dynamic>>.from(page);
   }
   static Future<void> insertProduct(Map<String, dynamic> product) async {
