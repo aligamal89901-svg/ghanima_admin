@@ -75,6 +75,8 @@ class SupabaseService {
     if (term.isNotEmpty) q = q.ilike('name', '%$term%');
     if (withImage == true) {
       q = q.not('image_url', 'is', null).neq('image_url', '');
+    } else if (withImage == false) {
+      q = q.isFilter('image_url', null);
     }
     final page = await q.order('name', ascending: true).range(offset, offset + limit - 1);
     return List<Map<String, dynamic>>.from(page);
