@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/controllers/products_controller.dart';
 import '../../../core/models/product_model.dart';
 import '../../../core/services/background_remover.dart';
+import '../../../core/media_host.dart';
 import '../../../core/services/supabase_service.dart';
 import '../../../core/theme/app_theme.dart';
 
@@ -105,7 +106,7 @@ class _AdminBulkImagesScreenState extends State<AdminBulkImagesScreen> {
       });
       try {
         final stamp = DateTime.now().millisecondsSinceEpoch;
-        final url = await SupabaseService.uploadImage(item.bytes, 'products/${item.product!.id}_$stamp');
+        final url = await MediaHost.uploadImage(item.bytes, 'products/${item.product!.id}_$stamp');
         await widget.products.update(item.product!.copyWith(imageUrl: url));
         item.done = true;
         ok++;
