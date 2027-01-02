@@ -173,7 +173,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> { final _sear
             if (widget.products.loadError != null) return Padding(padding: const EdgeInsets.all(24), child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.cloud_off_rounded, size: 40, color: Color(0xFFD32F2F)), const SizedBox(height: 12), Text(widget.products.loadError!, textAlign: TextAlign.center, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12)), const SizedBox(height: 14), OutlinedButton.icon(onPressed: () => widget.products.startPaged(search: _query, withImage: _showVisible), icon: const Icon(Icons.refresh, size: 18), label: const Text('إعادة المحاولة', style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontWeight: FontWeight.w700)))])));
             return Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(_query.trim().isNotEmpty ? 'لا منتجات مطابقة لبحثك.' : (_showVisible ? 'لا منتجات ظاهرة للعميل.' : 'لا منتجات غير ظاهرة للعميل.'))));
           }
-          if (index > items.length) {
+          if (items.isNotEmpty && index > items.length) {
             WidgetsBinding.instance.addPostFrameCallback((_) => widget.products.nextPage());
             return const Padding(padding: EdgeInsets.all(18), child: Center(child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.4))));
           }
