@@ -7,7 +7,7 @@ class CloudinaryConfig {
   static const String cloudName = 'pkl46mop';
 
   /// اسم الـ Upload Preset غير الموقّع (Settings ← Upload ← Add upload preset).
-  static const String uploadPreset = '';
+  static const String uploadPreset = 'ghanima_unsigned';
 
   static bool get isConfigured =>
       cloudName.trim().isNotEmpty && uploadPreset.trim().isNotEmpty;
