@@ -40,7 +40,7 @@ create or replace function public.ledger_verify(p_branch int, p_code text)
 returns text
 language plpgsql security definer set search_path = public, extensions
 as $$
-declare fails int; ok boolean;
+declare fails int; v_ok boolean;
 begin
   if p_branch is null or coalesce(length(p_code), 0) < 4 then
     return 'bad_input';
@@ -54,9 +54,9 @@ begin
   select exists (
     select 1 from public.ledger_codes c
      where c.branch_id = p_branch and c.code_hash = crypt(p_code, c.code_hash)
-  ) into ok;
-  insert into public.ledger_attempts(branch_id, ok) values (p_branch, ok);
-  if ok then return 'ok'; end if;
+  ) into v_ok;
+  insert into public.ledger_attempts(branch_id, ok) values (p_branch, v_ok);
+  if v_ok then return 'ok'; end if;
   return 'wrong_code';
 end $$;
 
