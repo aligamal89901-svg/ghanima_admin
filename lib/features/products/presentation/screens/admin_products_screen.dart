@@ -6,7 +6,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../../../core/app_constants.dart'; import '../../../../core/services/background_remover.dart';
+import '../../../../core/app_constants.dart';
+import '../../../../core/media_host.dart'; import '../../../../core/services/background_remover.dart';
 import '../../../../core/controllers/orders_controller.dart';
 import '../../../../core/controllers/products_controller.dart';
 import '../../../../core/controllers/settings_controller.dart';
@@ -237,6 +238,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
 
   String? _categoryId;
   String? _imageBase64; String? _originalImageBase64; bool _bgRemoved = false; bool _processingImage = false; bool _cancelBgRemoval = false;
+  List<String> _extraImages = <String>[]; List<String> _videos = <String>[]; bool _uploadingMedia = false;
   String? _errorText; bool _saving = false;
   List<Map<String, String>> _cats = [];
 
@@ -251,6 +253,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       _descriptionController.text = product.description;
       _categoryId = product.categoryId;
       _imageBase64 = product.imageUrl;
+      _extraImages = List<String>.from(product.images);
+      _videos = List<String>.from(product.videos);
     }
     _loadCats();
   }
@@ -306,6 +310,27 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       return;
     }
 
+    var cover = _imageBase64;
+    if (cover != null && cover.isNotEmpty && !cover.startsWith('http')) {
+      setState(() => _saving = true);
+      try {
+        final id = widget.product?.id ?? widget.products.nextId();
+        cover = await MediaHost.uploadImage(
+          base64Decode(cover),
+          'products/${id}_cover_${DateTime.now().millisecondsSinceEpoch}',
+        );
+        if (mounted) setState(() => _imageBase64 = cover);
+      } catch (e) {
+        if (mounted) {
+          setState(() {
+            _saving = false;
+            _errorText = 'تعذّر رفع صورة المنتج: $e';
+          });
+        }
+        return;
+      }
+    }
+
     final product = Product(
       id: widget.product?.id ?? widget.products.nextId(),
       name: name,
@@ -313,7 +338,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       unit: unit,
       categoryId: _categoryId!,
       description: _descriptionController.text.trim(),
-      imageUrl: _imageBase64, isHidden: widget.product?.isHidden ?? false, isOutOfStock: widget.product?.isOutOfStock ?? false,
+      imageUrl: cover, isHidden: widget.product?.isHidden ?? false, isOutOfStock: widget.product?.isOutOfStock ?? false,
+      images: _extraImages, videos: _videos,
     );
 
     setState(() { _saving = true; _errorText = null; }); try { if (widget.product == null) {
@@ -396,6 +422,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           ],
           const SizedBox(height: 12),
           _field(_descriptionController, 'الوصف', lines: 3),
+          const SizedBox(height: 16),
+          _mediaSection(),
           if (_errorText != null) ...[
             const SizedBox(height: 8),
             Text(_errorText!, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFD32F2F))),
@@ -415,6 +443,128 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _pickExtraImages() async {
+    final picker = ImagePicker();
+    final files = await picker.pickMultiImage(imageQuality: 85, maxWidth: 1400);
+    if (files.isEmpty) return;
+    setState(() => _uploadingMedia = true);
+    final id = widget.product?.id ?? widget.products.nextId();
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    var i = 0;
+    for (final f in files) {
+      try {
+        final bytes = await f.readAsBytes();
+        final url = await MediaHost.uploadImage(bytes, 'products/${id}_${stamp}_${i++}');
+        if (mounted) setState(() => _extraImages.add(url));
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّر رفع إحدى الصور')));
+        }
+      }
+    }
+    if (mounted) setState(() => _uploadingMedia = false);
+  }
+
+  Future<void> _pickVideo() async {
+    final picker = ImagePicker();
+    final file = await picker.pickVideo(source: ImageSource.gallery, maxDuration: const Duration(minutes: 2));
+    if (file == null) return;
+    setState(() => _uploadingMedia = true);
+    try {
+      final bytes = await file.readAsBytes();
+      final id = widget.product?.id ?? widget.products.nextId();
+      final url = await MediaHost.uploadVideo(bytes, 'products/${id}_v_${DateTime.now().millisecondsSinceEpoch}');
+      if (mounted) setState(() => _videos.add(url));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّر رفع الفيديو')));
+      }
+    }
+    if (mounted) setState(() => _uploadingMedia = false);
+  }
+
+  Widget _mediaSection() {
+    final label = TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textPrimary);
+    final hint = TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 11.5, color: AppColors.textSecondary, height: 1.6);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.divider)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text('صور إضافية', style: label)),
+          TextButton.icon(
+            onPressed: _uploadingMedia ? null : _pickExtraImages,
+            icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
+            label: const Text('إضافة صور'),
+          ),
+        ]),
+        if (_extraImages.isEmpty)
+          Text('الصورة أعلاه هي الغلاف. أضف هنا بقية صور المنتج.', style: hint)
+        else
+          SizedBox(
+            height: 86,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _extraImages.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (c, i) => Stack(children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.network(
+                    _extraImages[i],
+                    width: 80,
+                    height: 80,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(width: 80, height: 80, color: AppColors.background, child: const Icon(Icons.broken_image_outlined, color: AppColors.textSecondary)),
+                  ),
+                ),
+                Positioned(
+                  top: 2,
+                  left: 2,
+                  child: InkWell(
+                    onTap: () => setState(() => _extraImages.removeAt(i)),
+                    child: Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                      child: const Icon(Icons.close, size: 14, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        const SizedBox(height: 14),
+        Row(children: [
+          Expanded(child: Text('فيديوهات', style: label)),
+          TextButton.icon(
+            onPressed: _uploadingMedia ? null : _pickVideo,
+            icon: const Icon(Icons.videocam_outlined, size: 18),
+            label: const Text('إضافة فيديو'),
+          ),
+        ]),
+        if (_videos.isEmpty)
+          Text('لا فيديوهات بعد — الفيديو القصير (حتى دقيقتين) يظهر للعميل في صفحة المنتج.', style: hint)
+        else
+          for (final v in _videos)
+            Row(children: [
+              const Icon(Icons.movie_outlined, size: 18, color: AppColors.primary),
+              const SizedBox(width: 6),
+              Expanded(child: Text(v.split('/').last, style: hint, overflow: TextOverflow.ellipsis)),
+              IconButton(icon: const Icon(Icons.close, size: 18), onPressed: () => setState(() => _videos.remove(v))),
+            ]),
+        if (_uploadingMedia)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Row(children: [
+              const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+              const SizedBox(width: 8),
+              Text('جارٍ الرفع…', style: hint),
+            ]),
+          ),
+      ]),
     );
   }
 

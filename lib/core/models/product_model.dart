@@ -7,6 +7,12 @@ class Product {
   final String description;
   final String? imageUrl; final bool isHidden; final bool isOutOfStock; bool get hasImage => imageUrl != null && imageUrl!.trim().isNotEmpty; bool get isVisibleToCustomer => hasImage && !isHidden;
 
+  /// صور إضافية للمنتج (روابط) — الغلاف يبقى imageUrl.
+  final List<String> images;
+
+  /// فيديوهات المنتج (روابط).
+  final List<String> videos;
+
   const Product({
     required this.id,
     required this.name,
@@ -15,6 +21,7 @@ class Product {
     required this.categoryId,
     required this.description,
     this.imageUrl, this.isHidden = false, this.isOutOfStock = false,
+    this.images = const <String>[], this.videos = const <String>[],
   });
 
   Product copyWith({
@@ -24,6 +31,7 @@ class Product {
     String? categoryId,
     String? description,
     String? imageUrl, bool? isHidden, bool? isOutOfStock,
+    List<String>? images, List<String>? videos,
   }) {
     return Product(
       id: id,
@@ -33,6 +41,7 @@ class Product {
       categoryId: categoryId ?? this.categoryId,
       description: description ?? this.description,
       imageUrl: imageUrl ?? this.imageUrl, isHidden: isHidden ?? this.isHidden, isOutOfStock: isOutOfStock ?? this.isOutOfStock,
+      images: images ?? this.images, videos: videos ?? this.videos,
     );
   }
 
@@ -45,6 +54,7 @@ class Product {
         'category_id': categoryId,
         'description': description,
         'image_url': imageUrl, 'is_hidden': isHidden, 'is_out_of_stock': isOutOfStock,
+        'images': images, 'videos': videos,
       };
 
   Map<String, dynamic> toJson() => toRow();
@@ -61,6 +71,14 @@ class Product {
       categoryId: (row['category_id'] as String?) ?? '',
       description: (row['description'] as String?) ?? '',
       imageUrl: (row['image_url'] as String?) ?? (row['imageUrl'] as String?), isHidden: row['is_hidden'] == true, isOutOfStock: row['is_out_of_stock'] == true,
+      images: _mediaList(row['images']), videos: _mediaList(row['videos']),
     );
   }
+}
+
+List<String> _mediaList(dynamic raw) {
+  if (raw is List) {
+    return raw.map((e) => '$e'.trim()).where((e) => e.isNotEmpty).toList();
+  }
+  return const <String>[];
 }
