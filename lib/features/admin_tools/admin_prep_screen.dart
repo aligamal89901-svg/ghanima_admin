@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/app_constants.dart';
+import '../../core/branch_filter.dart';
+import '../../core/ledger_session.dart';
 import '../../core/theme/app_theme.dart';
 import 'admin_ui.dart';
 import '../../core/widgets/receipt_tile.dart';
@@ -95,6 +97,16 @@ class _AdminPrepScreenState extends State<AdminPrepScreen> {
         invItems.add({'name': x['product_name'], 'qty': q, 'line_total': line});
     }
     final pay = _pay[oid] ?? 'cash';
+    if (pay == 'credit' && o['customer_device_id'] != null) {
+      final codeOk = await LedgerSession.ensureCode(context, BranchFilter.selectedId);
+      if (!codeOk) {
+        if (mounted) {
+          AdminUi.toast(context, 'لم يُكتمل الطلب — البيع الآجل يحتاج كود دفتر المحل');
+          setState(() => _busy = false);
+        }
+        return;
+      }
+    }
     final now = DateTime.now();
     await _c
         .from('orders')
@@ -120,13 +132,17 @@ class _AdminPrepScreenState extends State<AdminPrepScreen> {
       },
     });
     if (pay == 'credit' && o['customer_device_id'] != null) {
-      await _c.from('credit_entries').insert({
-        'device_id': o['customer_device_id'],
-        'order_id': oid,
-        'amount': total,
-        'kind': 'charge',
-        'note': 'فاتورة $oid',
-      });
+      final logged = await LedgerSession.addEntry(
+        branch: BranchFilter.selectedId,
+        device: o['customer_device_id'] as String,
+        amount: total,
+        kind: 'charge',
+        note: 'فاتورة $oid',
+        order: oid,
+      );
+      if (!logged && mounted) {
+        AdminUi.toast(context, 'أُصدرت الفاتورة لكن حركة الآجل لم تُسجَّل — افتح دفتر الحساب وسجّلها');
+      }
     }
     if (mounted) {
       AdminUi.toast(context, 'اكتمل الطلب وأُرسلت الفاتورة النهائية للعميل');

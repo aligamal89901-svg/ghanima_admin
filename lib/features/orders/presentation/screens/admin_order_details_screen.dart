@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'; import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/app_constants.dart';
+import '../../../../core/branch_filter.dart';
+import '../../../../core/ledger_session.dart';
 import '../../../../core/controllers/orders_controller.dart';
 import '../../../../core/models/order_model.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -77,6 +79,16 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
     }
     final now = DateTime.now();
     final cust = await _c.from('orders').select('customer_device_id').eq('id', current.id).maybeSingle();
+    if (_pay == 'credit' && cust?['customer_device_id'] != null) {
+      final codeOk = await LedgerSession.ensureCode(context, BranchFilter.selectedId);
+      if (!codeOk) {
+        if (mounted) {
+          AdminUi.toast(context, 'لم يُكتمل الطلب — البيع الآجل يحتاج كود دفتر المحل');
+          setState(() => _busy = false);
+        }
+        return;
+      }
+    }
     await _c.from('orders').update({'status': 'completed', 'total': total, 'payment_method': _pay, 'updated_at': now.toIso8601String()}).eq('id', current.id);
     await _c.from('invoices').upsert({
       'id': 'INV-${current.id}',
@@ -92,7 +104,17 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
       },
     });
     if (_pay == 'credit' && cust?['customer_device_id'] != null) {
-      await _c.from('credit_entries').insert({'device_id': cust!['customer_device_id'], 'order_id': current.id, 'amount': total, 'kind': 'charge', 'note': 'فاتورة ${current.id}'});
+      final logged = await LedgerSession.addEntry(
+        branch: BranchFilter.selectedId,
+        device: cust!['customer_device_id'] as String,
+        amount: total,
+        kind: 'charge',
+        note: 'فاتورة ${current.id}',
+        order: current.id,
+      );
+      if (!logged && mounted) {
+        AdminUi.toast(context, 'أُصدرت الفاتورة لكن حركة الآجل لم تُسجَّل — افتح دفتر الحساب وسجّلها');
+      }
     }
     widget.orders.refresh();
     if (mounted) {

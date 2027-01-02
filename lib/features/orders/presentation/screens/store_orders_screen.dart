@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/app_constants.dart';
+import '../../../../core/branch_filter.dart';
+import '../../../../core/ledger_session.dart';
 import '../../../../core/controllers/drivers_controller.dart';
 import '../../../../core/controllers/offers_controller.dart';
 import '../../../../core/controllers/orders_controller.dart';
@@ -123,6 +125,16 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
         .select('customer_device_id')
         .eq('id', order.id)
         .maybeSingle();
+    if (pay == 'credit' && cust?['customer_device_id'] != null) {
+      final codeOk = await LedgerSession.ensureCode(context, BranchFilter.selectedId);
+      if (!codeOk) {
+        if (mounted) {
+          AdminUi.toast(context, 'لم يُكتمل الطلب — البيع الآجل يحتاج كود دفتر المحل');
+          setState(() => _busy = false);
+        }
+        return;
+      }
+    }
     await _c
         .from('orders')
         .update({
@@ -147,13 +159,17 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
       },
     });
     if (pay == 'credit' && cust?['customer_device_id'] != null) {
-      await _c.from('credit_entries').insert({
-        'device_id': cust!['customer_device_id'],
-        'order_id': order.id,
-        'amount': total,
-        'kind': 'charge',
-        'note': 'فاتورة ${order.id}',
-      });
+      final logged = await LedgerSession.addEntry(
+        branch: BranchFilter.selectedId,
+        device: cust!['customer_device_id'] as String,
+        amount: total,
+        kind: 'charge',
+        note: 'فاتورة ${order.id}',
+        order: order.id,
+      );
+      if (!logged && mounted) {
+        AdminUi.toast(context, 'أُصدرت الفاتورة لكن حركة الآجل لم تُسجَّل — افتح دفتر الحساب وسجّلها');
+      }
     }
     widget.orders.refresh();
     if (mounted) {

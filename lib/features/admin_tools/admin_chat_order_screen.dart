@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/app_constants.dart';
+import '../../../../core/branch_filter.dart';
+import '../../../../core/ledger_session.dart';
 import '../../../../core/theme/app_theme.dart';
 import 'admin_ui.dart';
 
@@ -128,6 +130,17 @@ class _AdminChatOrderScreenState extends State<AdminChatOrderScreen> {
             'line_total': price * q,
           });
       }
+      final chatPay = '${o['payment_method'] ?? 'cash'}';
+      if (chatPay == 'credit' && o['customer_device_id'] != null) {
+        final codeOk = await LedgerSession.ensureCode(context, BranchFilter.selectedId);
+        if (!codeOk) {
+          if (mounted) {
+            AdminUi.toast(context, 'لم يُكتمل الطلب — البيع الآجل يحتاج كود دفتر المحل');
+            setState(() => _busy = false);
+          }
+          return;
+        }
+      }
       final now = DateTime.now();
       await _c
           .from('orders')
@@ -151,15 +164,18 @@ class _AdminChatOrderScreenState extends State<AdminChatOrderScreen> {
           'total': total,
         },
       });
-      if ((o['payment_method'] ?? 'cash') == 'credit' &&
-          o['customer_device_id'] != null) {
-        await _c.from('credit_entries').insert({
-          'device_id': o['customer_device_id'],
-          'order_id': widget.orderId,
-          'amount': total,
-          'kind': 'charge',
-          'note': 'فاتورة ${widget.orderId}',
-        });
+      if (chatPay == 'credit' && o['customer_device_id'] != null) {
+        final logged = await LedgerSession.addEntry(
+          branch: BranchFilter.selectedId,
+          device: o['customer_device_id'] as String,
+          amount: total,
+          kind: 'charge',
+          note: 'فاتورة ${widget.orderId}',
+          order: widget.orderId,
+        );
+        if (!logged && mounted) {
+          AdminUi.toast(context, 'أُصدرت الفاتورة لكن حركة الآجل لم تُسجَّل — افتح دفتر الحساب وسجّلها');
+        }
       }
     } else {
       await _c

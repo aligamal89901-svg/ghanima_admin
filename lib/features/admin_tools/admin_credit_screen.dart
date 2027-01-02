@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/theme/app_theme.dart';
 import 'admin_ui.dart';
 import '../../../core/branch_filter.dart';
+import '../../../core/ledger_session.dart';
 
 /// دفتر الحساب — كل قراءة وكتابة تمر بدوال ledger_* بعد كود المحل.
 /// لا يُقرأ الجدول مباشرة من التطبيق: الكود يُتحقق منه على السيرفر،
@@ -41,6 +42,9 @@ class _AdminCreditScreenState extends State<AdminCreditScreen> {
       _accounts = const <Map<String, dynamic>>[];
       _error = null;
     });
+    // كود المحل محفوظ في الجلسة، فالعودة إلى محل مفتوح لا تحتاج كتابة الكود ثانياً.
+    final cached = LedgerSession.codeFor(_branch);
+    if (cached != null) _openWith(cached);
   }
 
   @override
@@ -102,6 +106,10 @@ class _AdminCreditScreenState extends State<AdminCreditScreen> {
       setState(() => _error = 'أدخل كود الدفتر.');
       return;
     }
+    await _openWith(code);
+  }
+
+  Future<void> _openWith(String code) async {
     setState(() {
       _busy = true;
       _error = null;
@@ -117,6 +125,8 @@ class _AdminCreditScreenState extends State<AdminCreditScreen> {
           _accounts = rows.map((e) => Map<String, dynamic>.from(e as Map)).toList();
           _codeCtrl.clear();
         });
+        // يشارك الكود مع شاشات الطلبات حتى تسجّل الآجل عبر الدوال.
+        LedgerSession.remember(_branch, code);
         await _loadCustomers();
       } else {
         setState(() => _error = _statusText(st));
@@ -449,6 +459,7 @@ class _AdminCreditScreenState extends State<AdminCreditScreen> {
       }
       if (mounted) {
         setState(() => _code = next);
+        LedgerSession.remember(_branch, next);
         AdminUi.toast(context, 'تم تغيير الكود');
       }
     } catch (_) {
@@ -519,6 +530,7 @@ class _AdminCreditScreenState extends State<AdminCreditScreen> {
       }
       if (mounted) {
         _codeCtrl.text = newCode;
+        LedgerSession.remember(_branch, newCode);
         AdminUi.toast(context, 'تم تعيين الكود، افتح الدفتر به');
       }
     } catch (_) {
@@ -776,6 +788,7 @@ class _AdminCreditScreenState extends State<AdminCreditScreen> {
               icon: Icon(Icons.lock_outline_rounded,
                   color: AppColors.textSecondary),
               onPressed: () => setState(() {
+                    LedgerSession.forget(_branch);
                     _code = null;
                     _accounts = const <Map<String, dynamic>>[];
                   })),
