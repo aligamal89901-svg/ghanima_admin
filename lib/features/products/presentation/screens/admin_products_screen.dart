@@ -518,7 +518,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     width: 80,
                     height: 80,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(width: 80, height: 80, color: AppColors.background, child: const Icon(Icons.broken_image_outlined, color: AppColors.textSecondary)),
+                    errorBuilder: (_, __, ___) => Container(width: 80, height: 80, color: AppColors.background, child: Icon(Icons.broken_image_outlined, color: AppColors.textSecondary)),
                   ),
                 ),
                 Positioned(
@@ -550,7 +550,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         else
           for (final v in _videos)
             Row(children: [
-              const Icon(Icons.movie_outlined, size: 18, color: AppColors.primary),
+              Icon(Icons.movie_outlined, size: 18, color: AppColors.primary),
               const SizedBox(width: 6),
               Expanded(child: Text(v.split('/').last, style: hint, overflow: TextOverflow.ellipsis)),
               IconButton(icon: const Icon(Icons.close, size: 18), onPressed: () => setState(() => _videos.remove(v))),

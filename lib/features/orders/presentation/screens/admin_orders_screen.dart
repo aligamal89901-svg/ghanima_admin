@@ -17,8 +17,8 @@ import '../../../products/presentation/screens/admin_products_screen.dart';
 import '../../../payments/presentation/screens/admin_payment_methods_screen.dart';
 import '../../../settings/presentation/screens/admin_settings_screen.dart';
 import '../../../supports/presentation/screens/admin_support_screen.dart';
-import '../../admin_tools/admin_bulk_add_screen.dart';
-import '../../admin_tools/admin_bulk_images_screen.dart';
+import '../../../admin_tools/admin_bulk_add_screen.dart';
+import '../../../admin_tools/admin_bulk_images_screen.dart';
 
 class AdminOrdersScreen extends StatelessWidget {
   final ProductsController products;
